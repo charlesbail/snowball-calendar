@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+dist-ssr/
+build/
+.vite/
+*.local
+
+# Reference material (videos, screenshots, moodboard) — kept local only
+.refs/
+
+# Design source files
+*.figcraft
+
+# Downloaded 3D assets — re-fetch from 3DGarden (links expire, keep the repo light)
+public/models/*.glb
+public/models/*.gltf
+!public/models/.gitkeep
+
+# Local debug-panel presets / exports
+*.preset.local.json
+debug-exports/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editors & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Tooling caches
+.eslintcache
+coverage/
+*.tsbuildinfo
