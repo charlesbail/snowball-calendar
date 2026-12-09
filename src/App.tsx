@@ -8,7 +8,7 @@ export function App() {
       <div className="stage">
         <Canvas
           dpr={[1, 2]}
-          camera={{ position: [0, 9, 9], fov: 35 }}
+          camera={{ position: [0, 3, 11], fov: 30 }}
           gl={{ antialias: true }}
           shadows
         >

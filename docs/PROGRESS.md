@@ -13,9 +13,9 @@ Read this first when starting a new session. Update it at the end of every sessi
 |---|------|--------|--------|
 | 0 | Planning, PRD, .gitignore | `main` | ✅ done |
 | 1 | Project setup (Vite, React, R3F, Leva) | `feat/01-project-setup` | ✅ merged |
-| 2 | Download Noël gifts and props | `feat/02-assets` | ✅ done (awaiting merge) |
-| 3 | Snowball sphere and lighting | `feat/03-sphere` | ⏳ next |
-| 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ☐ |
+| 2 | Download Noël gifts and props | `feat/02-assets` | ✅ merged |
+| 3 | Snowball sphere and lighting | `feat/03-sphere` | ✅ done (awaiting merge) |
+| 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ⏳ next |
 | 5 | Gifts and props per day, gift reveal | `feat/05-content` | ☐ |
 | 6 | Look: background, snow, post-fx | `feat/06-look` | ☐ |
 | 7 | Day number and micro-interactions | `feat/07-ui` | ☐ |
@@ -53,6 +53,15 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - Temporary `View → gallery` in Leva shows all 81 models on a grid (`src/scene/ModelGallery.tsx`). It's checked: all load.
 - **Note for step 5:** every model uses one shared texture atlas ("Collection" material). To recolour gifts we'll need to tint or shift hue in a shader, or swap the atlas region, rather than set one colour per material.
 - Dev noise: drei `<Html>` labels in the gallery log "synchronously unmount a root" warnings under React StrictMode. They're harmless and go away with the gallery.
+
+### 2026-12-09: step 3, snowball and lighting
+- Branch `feat/03-sphere`.
+- `src/scene/Snowball.tsx`: icosphere (merged vertices for smooth normals) pushed in and out by seeded simplex noise. Two layers: **lumps** (big, slow) and **grain** (small). Matte clay material (`meshPhysicalMaterial`, roughness 0.85, soft blue sheen). The returned `<group>` takes children, so gifts and props roll with the ball.
+- `src/scene/CameraRig.tsx`: mockup framing. fov 30, distance 11, elevation 20°, aim height 0.15. **Measured against FigCraft frame 16 at 420×912:** sphere x 52–365 / centre y 478 vs mockup x 50–362 / y 478.
+- `NoelLights` values are now in Leva (Lights → rig): exposure, environment, key, fill, rim, sky, ambient, shadows.
+- Leva → View: `snowball` / `gallery`, `orbit` (free camera), background colour, `preview gift` (gift-pack-01 on top, temporary, to check scale: about half the sphere's width like the mockup).
+- **Leva keeps its values across hot reloads.** After changing a default in code, reload the page to see it.
+- Not done yet (step 6, look): the mockup's grey lower-half shading, fresnel rim, clay fingerprint texture, background gradient.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

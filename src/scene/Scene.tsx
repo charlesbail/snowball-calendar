@@ -1,46 +1,49 @@
-import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
+import { Suspense, useMemo } from 'react'
+import { OrbitControls, useGLTF } from '@react-three/drei'
 import { useControls } from 'leva'
-import type { Mesh } from 'three'
+import { DRACO_PATH, GIFTS, modelUrl } from '../assets/catalog'
+import { CameraRig } from './CameraRig'
 import { ModelGallery } from './ModelGallery'
 import { NoelLights } from './NoelLights'
+import { Snowball } from './Snowball'
 
-/**
- * Temporary scene. "gallery" checks the 3DGarden models (step 2);
- * "placeholder" is the step 1 sphere. Both are replaced by the snowball in step 3.
- */
 export function Scene() {
-  const { view } = useControls('View', {
-    view: { value: 'gallery', options: ['gallery', 'placeholder'] },
+  const { view, orbit, background, previewGift } = useControls('View', {
+    view: { value: 'snowball', options: ['snowball', 'gallery'] },
+    orbit: { value: false, hint: 'Free camera to inspect the scene' },
+    background: '#1238c8',
+    previewGift: { value: true, label: 'preview gift', hint: 'Temporary gift to check framing (real gifts in step 5)' },
   })
 
   return (
     <>
-      <color attach="background" args={['#0b1f6b']} />
+      <color attach="background" args={[background]} />
       <NoelLights />
-      {view === 'gallery' ? <ModelGallery /> : <Placeholder />}
-      <OrbitControls enablePan makeDefault />
+      {view === 'snowball' ? (
+        <>
+          <CameraRig enabled={!orbit} />
+          <Snowball>
+            {previewGift && (
+              <Suspense fallback={null}>
+                <PreviewGift />
+              </Suspense>
+            )}
+          </Snowball>
+        </>
+      ) : (
+        <ModelGallery />
+      )}
+      {(orbit || view === 'gallery') && <OrbitControls makeDefault />}
     </>
   )
 }
 
-function Placeholder() {
-  const sphere = useRef<Mesh>(null)
-  const { color, spin, radius } = useControls('Placeholder', {
-    color: '#f4f6ff',
-    spin: { value: 0.3, min: -2, max: 2, step: 0.01 },
-    radius: { value: 1.4, min: 0.5, max: 3, step: 0.05 },
-  })
-
-  useFrame((_, dt) => {
-    if (sphere.current) sphere.current.rotation.x += spin * dt
-  })
-
-  return (
-    <mesh ref={sphere} position={[0, -0.6, 0]} castShadow receiveShadow>
-      <sphereGeometry args={[radius, 64, 64]} />
-      <meshStandardMaterial color={color} roughness={0.9} />
-    </mesh>
-  )
+/** Temporary: one gift on the top of the ball, sized like the mockup (~half the sphere's width). */
+function PreviewGift() {
+  const gift = GIFTS[4] // gift-pack-01
+  const { scene } = useGLTF(modelUrl(gift.slug), DRACO_PATH)
+  const clone = useMemo(() => scene.clone(true), [scene])
+  const scale = 1.0 / gift.size[0]
+  useMemo(() => clone.traverse((o) => ((o.castShadow = true), (o.receiveShadow = true))), [clone])
+  return <primitive object={clone} scale={scale} position={[0, 0.97, 0]} rotation={[0, -0.5, 0]} />
 }
