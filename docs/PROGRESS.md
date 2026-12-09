@@ -18,7 +18,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ✅ merged |
 | 5 | Gifts and props per day, gift reveal | `feat/05-content` | ✅ merged |
 | 6 | Look: background, snow, post-fx | `feat/06-look` | ✅ merged |
-| 6b | Tuning: sink defaults, roll offset, panel save/undo | `feat/06b-tuning` | ✅ done (awaiting merge) |
+| 6b | Tuning: sink defaults, roll offset, panel save/undo | `feat/06b-tuning` | ✅ merged |
 | 7 | Day number and micro-interactions | `feat/07-ui` | ⏳ next |
 | 8 | Full debug panel and presets | `feat/08-debug` | ☐ |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
