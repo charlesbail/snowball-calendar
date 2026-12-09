@@ -31,6 +31,13 @@ export function RollControls() {
       sinkEnd: { value: sinkSettings.end, min: 0, max: 180, step: 1, label: 'sink end °' },
       sinkDepth: { value: sinkSettings.depth, min: 0, max: 1, step: 0.01, label: 'sink depth' },
     }),
+    'snow mound': folder({
+      mound: { value: sinkSettings.mound, hint: 'Snow piles up around items while they sink' },
+      moundWidth: { value: sinkSettings.moundWidth, min: 1, max: 3, step: 0.05, label: 'width', hint: '× the item footprint' },
+      moundHeight: { value: sinkSettings.moundHeight, min: 0, max: 1, step: 0.01, label: 'height', hint: 'Fraction of what is left of the item' },
+      moundRise: { value: sinkSettings.moundRise, min: 0.01, max: 1, step: 0.01, label: 'rise until', hint: 'Sink progress where the mound is full height' },
+      moundFall: { value: sinkSettings.moundFall, min: 0, max: 0.99, step: 0.01, label: 'flatten from', hint: 'Sink progress where it starts flattening' },
+    }),
   }))
 
   useEffect(() => {
@@ -47,6 +54,11 @@ export function RollControls() {
     sinkSettings.start = values.sinkStart
     sinkSettings.end = Math.max(values.sinkEnd, values.sinkStart + 1)
     sinkSettings.depth = values.sinkDepth
+    sinkSettings.mound = values.mound
+    sinkSettings.moundWidth = values.moundWidth
+    sinkSettings.moundHeight = values.moundHeight
+    sinkSettings.moundRise = values.moundRise
+    sinkSettings.moundFall = Math.max(values.moundFall, 0)
   }, [values])
 
   // Keep the "go to" field in step with the current day.

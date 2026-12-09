@@ -19,6 +19,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 5 | Gifts and props per day, gift reveal | `feat/05-content` | ✅ merged |
 | 6 | Look: background, snow, post-fx | `feat/06-look` | ✅ merged |
 | 6b | Tuning: sink defaults, roll offset, panel save/undo | `feat/06b-tuning` | ✅ merged |
+| 6c | Snow mounds + item shading | `feat/06c-mounds` | ✅ done (awaiting merge) |
 | 7 | Day number and micro-interactions | `feat/07-ui` | ⏳ next |
 | 8 | Full debug panel and presets | `feat/08-debug` | ☐ |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
@@ -112,6 +113,14 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
   - `Roll.navigate.go to`, buttons and monitors are not saved or undone.
 - **Gotcha:** a saved preset overrides new code defaults. After changing a default in code, press reset (or save again) to see it.
 - **Gotcha:** several quick writes to one file can leave Vite serving a stale copy; `touch` the file to refresh.
+
+### 2026-12-09: step 6c, snow mounds and item shading (user feedback)
+- Branch `feat/06c-mounds`. Problem: a sinking gift on the lower face looked off-grid and pasted on: mostly buried with a hard cut into the ball, no contact cue, and full colour against the shaded snow.
+- **Snow mound** (`content/moundGeometry.ts`, in `SurfaceItem`): a round bump that hugs the ball (its base follows the sphere and tucks under the snow at the rim). One morph target lifts it, and the morph influence is the height in world units, so geometries are shared (cached per ball radius and mound radius). It uses the **snowball's own material** (now created once in `Snowball.tsx` and shared through the `SnowballMaterial` context), so it blends seamlessly.
+  - Height = item height × current scale × `moundHeight` (0.5) × a rise/flatten envelope over the sink progress. Width = footprint × `moundWidth` (1.7), narrowing with the item. So it frames the base and never buries the item.
+  - Footprint and height come from `DaySlots` (gift parts and offsets, prop size × scale).
+  - Panel: Roll → snow mound (on/off, width, height, rise until, flatten from). Dev: `window.__sink` = sinkSettings.
+- **Item shading** (`tint.ts`): gifts and props take the snowball's bottom shade (same colour and amount, shared uniforms), based on the direction from the ball centre (world origin), so items on the lower face sit in the same light as the snow. Panel: Snowball → surface → shade items (0..1).
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

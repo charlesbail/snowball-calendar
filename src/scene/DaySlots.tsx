@@ -57,6 +57,19 @@ function DaySlot({ day, isCurrent }: { day: number; isCurrent: boolean }) {
     [day, s.seed, s.propCount, s.propSize, s.spread, s.alongSpan, s.giftClear, dayAngle], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
+  // Footprints on the snow, for the mounds.
+  const giftFootprint = useMemo(
+    () =>
+      variant.scale *
+      Math.max(...variant.parts.map((p) => Math.hypot(p.offset[0], p.offset[1]) + p.width / 2)) *
+      0.75,
+    [variant],
+  )
+  const giftHeight = useMemo(
+    () => variant.scale * Math.max(...variant.parts.map((p) => (p.model.size[1] * p.width) / p.model.size[0])),
+    [variant],
+  )
+
   const pivot = useRef<Group>(null)
   // Per frame, so changing the day angle in the debug panel applies live.
   useFrame(() => {
@@ -65,13 +78,21 @@ function DaySlot({ day, isCurrent }: { day: number; isCurrent: boolean }) {
 
   return (
     <group ref={pivot}>
-      <SurfaceItem day={day}>
+      <SurfaceItem day={day} footprint={giftFootprint} height={giftHeight}>
         <Suspense fallback={null}>
           <Gift day={day} variant={variant} isCurrent={isCurrent} replayToken={s.replayToken} />
         </Suspense>
       </SurfaceItem>
       {props.map((p, i) => (
-        <SurfaceItem key={`${p.prop.slug}-${i}`} day={day} along={p.along} side={p.side} yaw={p.yaw}>
+        <SurfaceItem
+          key={`${p.prop.slug}-${i}`}
+          day={day}
+          along={p.along}
+          side={p.side}
+          yaw={p.yaw}
+          footprint={(Math.max(p.prop.size[0], p.prop.size[2]) * p.scale) / 2}
+          height={p.prop.size[1] * p.scale}
+        >
           <Suspense fallback={null}>
             <Prop placement={p} />
           </Suspense>

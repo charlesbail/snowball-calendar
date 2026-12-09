@@ -1,5 +1,5 @@
 import { createContext, forwardRef, useContext, useEffect, useMemo } from 'react'
-import { IcosahedronGeometry, Vector3, type Group } from 'three'
+import { Color, IcosahedronGeometry, MeshPhysicalMaterial, Vector3, type Group } from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { SimplexNoise } from 'three/examples/jsm/math/SimplexNoise.js'
 import { useControls, folder } from 'leva'
@@ -7,6 +7,7 @@ import { useFrame } from '@react-three/fiber'
 import { mulberry32 } from '../utils/random'
 import { Atmosphere } from './look/Atmosphere'
 import { applyClayShader, clayUniforms } from './look/clayShader'
+import { itemShade } from './tint'
 
 /**
  * The snowball: an icosphere pushed in and out with layered noise so it reads as packed snow,
@@ -58,6 +59,10 @@ function buildGeometry(s: SnowballSettings) {
 export const SnowballRadius = createContext(1)
 export const useSnowballRadius = () => useContext(SnowballRadius)
 
+/** The snowball's own material, shared with the snow mounds so they blend into the ball. */
+export const SnowballMaterial = createContext<MeshPhysicalMaterial | null>(null)
+export const useSnowballMaterial = () => useContext(SnowballMaterial)
+
 export const Snowball = forwardRef<Group, { children?: React.ReactNode }>(function Snowball(
   { children },
   ref,
@@ -93,6 +98,7 @@ export const Snowball = forwardRef<Group, { children?: React.ReactNode }>(functi
       glitter: { value: clayUniforms.uGlitter.value, min: 0, max: 3, step: 0.05 },
       glitterDensity: { value: clayUniforms.uGlitterDensity.value, min: 0, max: 0.2, step: 0.001, label: 'glitter density' },
       glitterScale: { value: clayUniforms.uGlitterScale.value, min: 20, max: 400, step: 1, label: 'glitter scale' },
+      itemShade: { value: itemShade.value, min: 0, max: 1, step: 0.01, label: 'shade items', hint: 'How much gifts and props take the bottom shade too' },
     }),
     atmosphere: folder(
       {
@@ -118,6 +124,7 @@ export const Snowball = forwardRef<Group, { children?: React.ReactNode }>(functi
     u.uGlitter.value = look.glitter
     u.uGlitterDensity.value = look.glitterDensity
     u.uGlitterScale.value = look.glitterScale
+    itemShade.value = look.itemShade
   }, [look])
 
   useFrame((state) => {
@@ -130,24 +137,23 @@ export const Snowball = forwardRef<Group, { children?: React.ReactNode }>(functi
   )
   useEffect(() => () => geometry.dispose(), [geometry])
 
+  const material = useMemo(() => {
+    const m = new MeshPhysicalMaterial({ sheenRoughness: 0.8 })
+    applyClayShader(m)
+    return m
+  }, [])
+  useEffect(() => () => material.dispose(), [material])
+  useEffect(() => {
+    material.color = new Color(s.color)
+    material.roughness = s.roughness
+    material.sheen = s.sheen
+    material.sheenColor = new Color(s.sheenColor)
+    material.envMapIntensity = s.envIntensity
+  }, [material, s.color, s.roughness, s.sheen, s.sheenColor, s.envIntensity])
+
   return (
     <group ref={ref}>
-      <mesh geometry={geometry} castShadow receiveShadow>
-        <meshPhysicalMaterial
-          ref={(m) => {
-            if (m && !m.userData.clay) {
-              m.userData.clay = true
-              applyClayShader(m)
-            }
-          }}
-          color={s.color}
-          roughness={s.roughness}
-          sheen={s.sheen}
-          sheenColor={s.sheenColor}
-          sheenRoughness={0.8}
-          envMapIntensity={s.envIntensity}
-        />
-      </mesh>
+      <mesh geometry={geometry} material={material} castShadow receiveShadow />
       {look.atmosphere && (
         <Atmosphere
           radius={s.radius * look.atmoSize}
@@ -156,7 +162,9 @@ export const Snowball = forwardRef<Group, { children?: React.ReactNode }>(functi
           power={look.atmoPower}
         />
       )}
-      <SnowballRadius.Provider value={s.radius}>{children}</SnowballRadius.Provider>
+      <SnowballRadius.Provider value={s.radius}>
+        <SnowballMaterial.Provider value={material}>{children}</SnowballMaterial.Provider>
+      </SnowballRadius.Provider>
     </group>
   )
 })

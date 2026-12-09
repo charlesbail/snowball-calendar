@@ -1,4 +1,5 @@
 import { Material, Mesh, MeshStandardMaterial, type Object3D } from 'three'
+import { clayUniforms } from './look/clayShader'
 
 /**
  * All Noël models share one texture atlas, so we recolour in the shader:
@@ -34,14 +35,42 @@ vec3 tintColor(vec3 c) {
 }
 `
 
+/**
+ * Gifts and props take the snowball's bottom shade too (same colour and amount as the ball,
+ * times this), based on where they sit on the ball: the direction from the ball's centre
+ * (the world origin) to the fragment. So an item on the lower face is shaded like the snow
+ * around it instead of looking pasted on.
+ */
+export const itemShade: Uniform<number> = { value: 1 }
+
+const SHADE_GLSL = /* glsl */ `
+uniform vec3 uBottomColor;
+uniform float uBottomAmount;
+uniform float uItemShade;
+varying vec3 vTintWorld;
+`
+
 export function makeTintedMaterial(source: Material, uniforms: TintUniforms): MeshStandardMaterial {
   const base = source as MeshStandardMaterial
   const mat = base.clone()
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms)
+    Object.assign(shader.uniforms, uniforms, {
+      uBottomColor: clayUniforms.uBottomColor,
+      uBottomAmount: clayUniforms.uBottomAmount,
+      uItemShade: itemShade,
+    })
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTintWorld;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTintWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${HUE_GLSL}`)
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = tintColor(diffuseColor.rgb);')
+      .replace('#include <common>', `#include <common>\n${HUE_GLSL}\n${SHADE_GLSL}`)
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        diffuseColor.rgb = tintColor(diffuseColor.rgb);
+        float shadeUp = smoothstep(-0.95, 0.55, normalize(vTintWorld).y);
+        diffuseColor.rgb *= mix(mix(vec3(1.0), uBottomColor, uBottomAmount * uItemShade), vec3(1.0), shadeUp);`,
+      )
   }
   // Every tinted material compiles to the same program; only uniforms differ.
   mat.customProgramCacheKey = () => 'noel-tint'
