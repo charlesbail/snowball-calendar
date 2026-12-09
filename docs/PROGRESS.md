@@ -16,9 +16,9 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 2 | Download Noël gifts and props | `feat/02-assets` | ✅ merged |
 | 3 | Snowball sphere and lighting | `feat/03-sphere` | ✅ merged |
 | 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ✅ merged |
-| 5 | Gifts and props per day, gift reveal | `feat/05-content` | ✅ done (awaiting merge) |
-| 6 | Look: background, snow, post-fx | `feat/06-look` | ⏳ next |
-| 7 | Day number and micro-interactions | `feat/07-ui` | ☐ |
+| 5 | Gifts and props per day, gift reveal | `feat/05-content` | ✅ merged |
+| 6 | Look: background, snow, post-fx | `feat/06-look` | ✅ done (awaiting merge) |
+| 7 | Day number and micro-interactions | `feat/07-ui` | ⏳ next |
 | 8 | Full debug panel and presets | `feat/08-debug` | ☐ |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
@@ -87,6 +87,17 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - Leva → Content: layout (seed, reshuffle, props per day, prop size, side and along spread, gift clearance, gift size), colours (props white/saturation, gift saturation/white, applied live to the uniforms), reveal (replay reveal, reset opened). Roll → layout gained `sink depth`.
 - Tested at 420×912: day 1 tap → reveal and label; saved to localStorage; day 3 companion gift; day 24 finale.
 - Known: after opening, the top of the sphere is empty apart from the star. An "open box" state could stay if wanted. Changing `day angle` in Leva re-spaces days live, but prop spread only updates when another content setting changes.
+
+### 2026-12-09: step 6, look
+- Branch `feat/06-look`. All new files in `src/scene/look/`.
+- `GradientBackground.tsx`: full-screen shader quad drawn in the scene. Mockup layout: deep navy behind the ball, a cobalt halo ring, violet edges, a cooler top light. The halo breathes and the palette drifts cobalt ↔ navy with `progress`, looping every N days. Kept in the 3D scene so the day number can use overlay blend over it in step 7.
+- `clayShader.ts` (on the snowball material): clay fingerprint bump (procedural, in the ball's local space so it rolls with it), grey-blue bottom shade (world space), fresnel rim glow, glitter twinkles. Shared uniforms, live from Leva → Snowball → surface.
+- `Atmosphere.tsx`: back-facing additive fresnel halo around the ball (Snowball → atmosphere).
+- `DayLines.tsx`: thin emissive great-circle rings at each border between days (`toneMapped=false` so they bloom). They fade away from the top. Mid-roll they read as the seam line from the mockup.
+- `Snow.tsx`: shader point snow in front of and behind the ball, swaying. Flakes are pushed by the roll (`scroll push`), so fast scrolling streaks the snow.
+- `Look.tsx`: Leva → Look (background, snow, post-fx) and an `EffectComposer` with **Bloom** (threshold 1.05: only the star, lines, rim and glitter glow), **LensDistortion as fisheye** (amount 0.06, zoom 0.88; lower zoom if black corners appear), **TiltShift2** (off by default), **Vignette**, and a final **ToneMapping (ACES)**.
+- **Gotcha:** with the composer the renderer's tone mapping no longer applies, so ACES has to be the last effect, or the white ball blows out.
+- Note: the fisheye zooms in a little, so the ball now looks slightly bigger than the mockup (camera distance or fisheye zoom can compensate).
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

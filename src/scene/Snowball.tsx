@@ -3,7 +3,10 @@ import { IcosahedronGeometry, Vector3, type Group } from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { SimplexNoise } from 'three/examples/jsm/math/SimplexNoise.js'
 import { useControls, folder } from 'leva'
+import { useFrame } from '@react-three/fiber'
 import { mulberry32 } from '../utils/random'
+import { Atmosphere } from './look/Atmosphere'
+import { applyClayShader, clayUniforms } from './look/clayShader'
 
 /**
  * The snowball: an icosphere pushed in and out with layered noise so it reads as packed snow,
@@ -78,6 +81,49 @@ export const Snowball = forwardRef<Group, { children?: React.ReactNode }>(functi
     }),
   })
 
+  const look = useControls('Snowball', {
+    surface: folder({
+      clay: { value: clayUniforms.uClayAmount.value, min: 0, max: 2, step: 0.01, hint: 'Fingerprint bump strength' },
+      clayScale: { value: clayUniforms.uClayScale.value, min: 2, max: 80, step: 0.5, label: 'clay scale' },
+      bottomColor: '#' + clayUniforms.uBottomColor.value.getHexString(),
+      bottomAmount: { value: clayUniforms.uBottomAmount.value, min: 0, max: 1, step: 0.01, label: 'bottom shade' },
+      rimColor: '#' + clayUniforms.uRimColor.value.getHexString(),
+      rimPower: { value: clayUniforms.uRimPower.value, min: 0.5, max: 8, step: 0.05, label: 'rim power' },
+      rimIntensity: { value: clayUniforms.uRimIntensity.value, min: 0, max: 4, step: 0.05, label: 'rim glow' },
+      glitter: { value: clayUniforms.uGlitter.value, min: 0, max: 3, step: 0.05 },
+      glitterDensity: { value: clayUniforms.uGlitterDensity.value, min: 0, max: 0.2, step: 0.001, label: 'glitter density' },
+      glitterScale: { value: clayUniforms.uGlitterScale.value, min: 20, max: 400, step: 1, label: 'glitter scale' },
+    }),
+    atmosphere: folder(
+      {
+        atmosphere: true,
+        atmoColor: { value: '#7fb0ff', label: 'colour' },
+        atmoSize: { value: 1.12, min: 1, max: 1.6, step: 0.005, label: 'size' },
+        atmoIntensity: { value: 0.9, min: 0, max: 4, step: 0.05, label: 'intensity' },
+        atmoPower: { value: 3, min: 0.5, max: 10, step: 0.1, label: 'falloff' },
+      },
+      { collapsed: true },
+    ),
+  })
+
+  useEffect(() => {
+    const u = clayUniforms
+    u.uClayAmount.value = look.clay
+    u.uClayScale.value = look.clayScale
+    u.uBottomColor.value.set(look.bottomColor)
+    u.uBottomAmount.value = look.bottomAmount
+    u.uRimColor.value.set(look.rimColor)
+    u.uRimPower.value = look.rimPower
+    u.uRimIntensity.value = look.rimIntensity
+    u.uGlitter.value = look.glitter
+    u.uGlitterDensity.value = look.glitterDensity
+    u.uGlitterScale.value = look.glitterScale
+  }, [look])
+
+  useFrame((state) => {
+    clayUniforms.uTime.value = state.clock.elapsedTime
+  })
+
   const geometry = useMemo(
     () => buildGeometry(s),
     [s.radius, s.detail, s.lumpAmount, s.lumpScale, s.grainAmount, s.grainScale, s.seed],
@@ -88,6 +134,12 @@ export const Snowball = forwardRef<Group, { children?: React.ReactNode }>(functi
     <group ref={ref}>
       <mesh geometry={geometry} castShadow receiveShadow>
         <meshPhysicalMaterial
+          ref={(m) => {
+            if (m && !m.userData.clay) {
+              m.userData.clay = true
+              applyClayShader(m)
+            }
+          }}
           color={s.color}
           roughness={s.roughness}
           sheen={s.sheen}
@@ -96,6 +148,14 @@ export const Snowball = forwardRef<Group, { children?: React.ReactNode }>(functi
           envMapIntensity={s.envIntensity}
         />
       </mesh>
+      {look.atmosphere && (
+        <Atmosphere
+          radius={s.radius * look.atmoSize}
+          color={look.atmoColor}
+          intensity={look.atmoIntensity}
+          power={look.atmoPower}
+        />
+      )}
       <SnowballRadius.Provider value={s.radius}>{children}</SnowballRadius.Provider>
     </group>
   )

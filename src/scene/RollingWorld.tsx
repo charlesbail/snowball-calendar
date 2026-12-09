@@ -4,6 +4,7 @@ import { MathUtils, type Group } from 'three'
 import { progress, rollSettings } from '../state/roll'
 import { ContentControls } from './content/ContentControls'
 import { DaySlots } from './DaySlots'
+import { DayLines } from './look/DayLines'
 import { RollControls } from './RollControls'
 import { Snowball } from './Snowball'
 import { useRollInput } from './useRollInput'
@@ -22,6 +23,7 @@ export function RollingWorld({ inputEnabled = true }: { inputEnabled?: boolean }
       <RollControls />
       <Snowball ref={world}>
         <DaySlots />
+        <DayLines />
       </Snowball>
     </ContentControls>
   )
