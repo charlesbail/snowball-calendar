@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { button, folder, monitor, useControls } from 'leva'
 import { DAY_COUNT, currentDay, progress, rollSettings, snapTo } from '../state/roll'
-import { sinkSettings } from './DaySlots'
+import { sinkSettings } from './content/SurfaceItem'
 
 /** Debug panel for the roll: feel (spring, drag, fling), layout (day angle, sinking) and navigation. */
 export function RollControls() {
@@ -28,6 +28,7 @@ export function RollControls() {
       dayAngle: { value: rollSettings.dayAngle, min: 30, max: 180, step: 1, label: 'day angle °' },
       sinkStart: { value: sinkSettings.start, min: 0, max: 180, step: 1, label: 'sink start °' },
       sinkEnd: { value: sinkSettings.end, min: 0, max: 180, step: 1, label: 'sink end °' },
+      sinkDepth: { value: sinkSettings.depth, min: 0, max: 1, step: 0.01, label: 'sink depth' },
     }),
   }))
 
@@ -43,6 +44,7 @@ export function RollControls() {
     rollSettings.dayAngle = values.dayAngle
     sinkSettings.start = values.sinkStart
     sinkSettings.end = Math.max(values.sinkEnd, values.sinkStart + 1)
+    sinkSettings.depth = values.sinkDepth
   }, [values])
 
   // Keep the "go to" field in step with the current day.

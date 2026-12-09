@@ -3,6 +3,7 @@ import { IcosahedronGeometry, Vector3, type Group } from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { SimplexNoise } from 'three/examples/jsm/math/SimplexNoise.js'
 import { useControls, folder } from 'leva'
+import { mulberry32 } from '../utils/random'
 
 /**
  * The snowball: an icosphere pushed in and out with layered noise so it reads as packed snow,
@@ -48,18 +49,6 @@ function buildGeometry(s: SnowballSettings) {
   geo.computeVertexNormals()
   geo.computeBoundingSphere()
   return geo
-}
-
-/** Small seeded RNG so the same seed always gives the same snowball. */
-function mulberry32(seed: number) {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
 }
 
 /** Radius of the snowball, for children that need to sit on its surface. */

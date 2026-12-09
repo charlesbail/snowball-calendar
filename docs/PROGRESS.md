@@ -15,9 +15,9 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 1 | Project setup (Vite, React, R3F, Leva) | `feat/01-project-setup` | ✅ merged |
 | 2 | Download Noël gifts and props | `feat/02-assets` | ✅ merged |
 | 3 | Snowball sphere and lighting | `feat/03-sphere` | ✅ merged |
-| 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ✅ done (awaiting merge) |
-| 5 | Gifts and props per day, gift reveal | `feat/05-content` | ⏳ next |
-| 6 | Look: background, snow, post-fx | `feat/06-look` | ☐ |
+| 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ✅ merged |
+| 5 | Gifts and props per day, gift reveal | `feat/05-content` | ✅ done (awaiting merge) |
+| 6 | Look: background, snow, post-fx | `feat/06-look` | ⏳ next |
 | 7 | Day number and micro-interactions | `feat/07-ui` | ☐ |
 | 8 | Full debug panel and presets | `feat/08-debug` | ☐ |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
@@ -73,6 +73,20 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - Leva → Roll: day and progress monitors, go to / jump / prev / next; feel (sensitivity, momentum, max skip, stiffness, damping, rubber, wheel speed, swipe direction); layout (day angle, sink start/end).
 - Tested in the browser at 420×912: wheel snaps to day 2; pushing before day 1 stretches to −0.75 then springs back; a 300 px real-speed swipe flings exactly one day.
 - Next (step 5): tap vs drag needs a movement threshold so tapping the gift doesn't start a roll.
+
+### 2026-12-09: step 5, gifts, props and reveal
+- Branch `feat/05-content`. **Round 1 (steps 1–5) is ready for review.**
+- `src/content/days.ts`: placeholder title and text for the 24 days (edit here).
+- `src/content/layout.ts`: pure functions of (day, settings).
+  - `giftVariant(day)`: model order never repeats on neighbours; hue spread by the golden angle; a small companion gift leans next to single gifts every 3rd day; **day 24 finale** = big pack + two small gifts, 1.2× size.
+  - `layoutProps(day, settings)`: seeded, weighted by kind (trees most common), avoids the gift and other props, size per kind (trees tallest).
+- `src/scene/tint.ts`: **recolouring shader** on the shared atlas (hue rotate, saturation, lift to white) via `onBeforeCompile`. One program for all models. Props share one uniform set (white clay); each gift has its own hue with shared saturation.
+- `src/scene/content/SurfaceItem.tsx`: stands an item on the sphere at (along, side) angles and **sinks each item on its own** as it rolls away (replaces the per-day sinking from step 4).
+- `src/scene/content/Gift.tsx`: tap the current day's gift (taps over 8 px of movement count as drags) → squash, hop and spin, pop → **glowing star** rises (extruded, emissive, `toneMapped=false`, ready for bloom) with sparkles and a frosted label (title + text). The day 24 star and sparkles are bigger.
+- `src/state/opened.ts`: opened gifts in localStorage (`snowball-calendar:opened:v1`). Opened days show their star directly.
+- Leva → Content: layout (seed, reshuffle, props per day, prop size, side and along spread, gift clearance, gift size), colours (props white/saturation, gift saturation/white, applied live to the uniforms), reveal (replay reveal, reset opened). Roll → layout gained `sink depth`.
+- Tested at 420×912: day 1 tap → reveal and label; saved to localStorage; day 3 companion gift; day 24 finale.
+- Known: after opening, the top of the sphere is empty apart from the star. An "open box" state could stay if wanted. Changing `day angle` in Leva re-spaces days live, but prop spread only updates when another content setting changes.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

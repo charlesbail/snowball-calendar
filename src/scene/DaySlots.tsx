@@ -2,26 +2,24 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { MathUtils, type Group } from 'three'
-import { DRACO_PATH, GIFTS, modelUrl } from '../assets/catalog'
+import { ALL_MODELS, DRACO_PATH, modelUrl } from '../assets/catalog'
+import { giftVariant, layoutProps } from '../content/layout'
 import { DAY_COUNT, progress, rollSettings } from '../state/roll'
-import { useSnowballRadius } from './Snowball'
+import { Gift } from './content/Gift'
+import { Prop } from './content/Prop'
+import { useContentSettings } from './content/settings'
+import { SurfaceItem } from './content/SurfaceItem'
 
 /**
  * Treadmill: each day lives at its own angle around the sphere's X axis
  * (day d at -d × dayAngle), so the angles repeat every 360 / dayAngle days.
- * Only the days close to the current one are mounted, and a day shrinks into
- * the snow as it rolls away, so two days sharing the same spot never show together.
+ * Only the days close to the current one are mounted, and every item sinks into
+ * the snow as it rolls away from the top (see SurfaceItem), so days sharing a spot
+ * never show together.
  */
 
 /** Days mounted on each side of the current one. */
 const WINDOW = 2
-
-export const sinkSettings = {
-  /** Angle from the top (degrees) where a day starts sinking. */
-  start: 25,
-  /** Angle where it is fully gone. */
-  end: 80,
-}
 
 export function DaySlots() {
   const [center, setCenter] = useState(() => Math.round(progress.get()))
@@ -44,56 +42,43 @@ export function DaySlots() {
   return (
     <>
       {days.map((d) => (
-        <DaySlot key={d} day={d} />
+        <DaySlot key={d} day={d} isCurrent={d === center} />
       ))}
     </>
   )
 }
 
-function DaySlot({ day }: { day: number }) {
-  const radius = useSnowballRadius()
-  const pivot = useRef<Group>(null)
-  const content = useRef<Group>(null)
+function DaySlot({ day, isCurrent }: { day: number; isCurrent: boolean }) {
+  const s = useContentSettings()
+  const dayAngle = rollSettings.dayAngle
+  const variant = useMemo(() => giftVariant(day, s.giftSize), [day, s.giftSize])
+  const props = useMemo(
+    () => layoutProps(day, { ...s, dayAngle }),
+    [day, s.seed, s.propCount, s.propSize, s.spread, s.alongSpan, s.giftClear, dayAngle], // eslint-disable-line react-hooks/exhaustive-deps
+  )
 
+  const pivot = useRef<Group>(null)
+  // Per frame, so changing the day angle in the debug panel applies live.
   useFrame(() => {
-    if (!pivot.current || !content.current) return
-    const a = MathUtils.degToRad(rollSettings.dayAngle)
-    pivot.current.rotation.x = -day * a
-    // How far this day is from the top, in degrees, right now.
-    const fromTop = Math.abs((progress.get() - day) * rollSettings.dayAngle)
-    const t = MathUtils.smoothstep(fromTop, sinkSettings.start, sinkSettings.end)
-    const s = 1 - t
-    content.current.visible = s > 0.001
-    content.current.scale.setScalar(Math.max(s, 0.0001))
-    // Sink below the surface as it shrinks.
-    content.current.position.y = radius - t * 0.25
+    if (pivot.current) pivot.current.rotation.x = -day * MathUtils.degToRad(rollSettings.dayAngle)
   })
 
   return (
     <group ref={pivot}>
-      <group ref={content} position={[0, radius, 0]}>
+      <SurfaceItem day={day}>
         <Suspense fallback={null}>
-          <PlaceholderGift day={day} />
+          <Gift day={day} variant={variant} isCurrent={isCurrent} replayToken={s.replayToken} />
         </Suspense>
-      </group>
+      </SurfaceItem>
+      {props.map((p, i) => (
+        <SurfaceItem key={`${p.prop.slug}-${i}`} day={day} along={p.along} side={p.side} yaw={p.yaw}>
+          <Suspense fallback={null}>
+            <Prop placement={p} />
+          </Suspense>
+        </SurfaceItem>
+      ))}
     </group>
   )
 }
 
-/** Step 4 placeholder: one of the 6 Noël gifts per day. Real day content comes in step 5. */
-function PlaceholderGift({ day }: { day: number }) {
-  const gift = GIFTS[day % GIFTS.length]
-  const { scene } = useGLTF(modelUrl(gift.slug), DRACO_PATH)
-  const clone = useMemo(() => {
-    const c = scene.clone(true)
-    c.traverse((o) => {
-      o.castShadow = true
-      o.receiveShadow = true
-    })
-    return c
-  }, [scene])
-  const width = gift.size[0] > 1 ? 0.95 : 0.55
-  return <primitive object={clone} scale={width / gift.size[0]} rotation={[0, -0.5 + day * 0.7, 0]} />
-}
-
-GIFTS.forEach((g) => useGLTF.preload(modelUrl(g.slug), DRACO_PATH))
+ALL_MODELS.forEach((m) => useGLTF.preload(modelUrl(m.slug), DRACO_PATH))

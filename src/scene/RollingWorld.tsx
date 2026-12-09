@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils, type Group } from 'three'
 import { progress, rollSettings } from '../state/roll'
+import { ContentControls } from './content/ContentControls'
 import { DaySlots } from './DaySlots'
 import { RollControls } from './RollControls'
 import { Snowball } from './Snowball'
@@ -17,11 +18,11 @@ export function RollingWorld({ inputEnabled = true }: { inputEnabled?: boolean }
   })
 
   return (
-    <>
+    <ContentControls>
       <RollControls />
       <Snowball ref={world}>
         <DaySlots />
       </Snowball>
-    </>
+    </ContentControls>
   )
 }

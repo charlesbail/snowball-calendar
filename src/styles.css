@@ -55,3 +55,33 @@ body {
 .stage canvas {
   display: block;
 }
+
+/* Text revealed above the star when a gift is opened. */
+.reveal-label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 220px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fff;
+  text-align: center;
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+
+.reveal-label strong {
+  font: 800 18px/1 'Rubik', system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.reveal-label span {
+  font: 500 14px/1.3 system-ui, sans-serif;
+  opacity: 0.9;
+}
