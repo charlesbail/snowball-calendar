@@ -12,9 +12,9 @@ Read this first when starting a new session. Update it at the end of every sessi
 | # | Step | Branch | Status |
 |---|------|--------|--------|
 | 0 | Planning, PRD, .gitignore | `main` | ✅ done |
-| 1 | Project setup (Vite, React, R3F, Leva) | `feat/01-project-setup` | ✅ done (awaiting merge) |
-| 2 | Download Noël gifts and props | `feat/02-assets` | ⏳ next |
-| 3 | Snowball sphere and lighting | `feat/03-sphere` | ☐ |
+| 1 | Project setup (Vite, React, R3F, Leva) | `feat/01-project-setup` | ✅ merged |
+| 2 | Download Noël gifts and props | `feat/02-assets` | ✅ done (awaiting merge) |
+| 3 | Snowball sphere and lighting | `feat/03-sphere` | ⏳ next |
 | 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ☐ |
 | 5 | Gifts and props per day, gift reveal | `feat/05-content` | ☐ |
 | 6 | Look: background, snow, post-fx | `feat/06-look` | ☐ |
@@ -41,6 +41,18 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - `src/scene/Scene.tsx` is a placeholder sphere (spin, colour, radius in Leva), replaced in step 3.
 - `public/models/` is ready for the GLB files (they are git-ignored).
 - Next: step 2 on `feat/02-assets`.
+
+### 2026-12-09: step 2, assets
+- Branch `feat/02-assets`.
+- Downloaded **81 models** from 3DGarden into `public/models/` (3.8 MB, git-ignored): 6 gifts and 75 small/medium props.
+- Left out on purpose (too big): 6 snowy chalets, 2 fallen pines, 4 ice arches, 2 ice caves, ice pillars 08/09, 2 string lights.
+- **To re-download on a new machine:** ask Claude to fetch the slugs listed in `src/assets/catalog.ts` with the 3DGarden MCP (`get_collection noel` with download on; links expire after 15 minutes).
+- `src/assets/catalog.ts` is the typed list: `GIFTS`, `PROPS` (with a `kind`: tree, snowman, animal, sled, ski, sign, fence, furniture, rock, ice, deco), sizes in metres, and the Noël light rig.
+- The models are Draco-compressed. The decoder is served locally from `public/draco/` (copied from three), so nothing loads from a CDN.
+- `src/scene/NoelLights.tsx` recreates the 3DGarden rig (ACES, RoomEnvironment 0.45, key/fill/rim/sky/ambient).
+- Temporary `View → gallery` in Leva shows all 81 models on a grid (`src/scene/ModelGallery.tsx`). It's checked: all load.
+- **Note for step 5:** every model uses one shared texture atlas ("Collection" material). To recolour gifts we'll need to tint or shift hue in a shader, or swap the atlas region, rather than set one colour per material.
+- Dev noise: drei `<Html>` labels in the gallery log "synchronously unmount a root" warnings under React StrictMode. They're harmless and go away with the gallery.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.
