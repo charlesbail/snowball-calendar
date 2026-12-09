@@ -54,8 +54,6 @@ function ToolButton({
       className={wide ? 'panel-btn panel-btn--wide' : 'panel-btn'}
       title={title}
       disabled={disabled}
-      // The title bar is a drag zone: keep clicks on the buttons.
-      onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation()
         onClick()

@@ -16,7 +16,8 @@ export function App() {
           <Scene />
         </Canvas>
       </div>
-      <Leva collapsed titleBar={{ title: <PanelToolbar /> }} />
+      {/* drag: false — Leva's drag handler on the title bar swallows real clicks on the toolbar buttons. */}
+      <Leva collapsed titleBar={{ title: <PanelToolbar />, drag: false }} />
     </>
   )
 }

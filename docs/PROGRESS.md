@@ -107,6 +107,7 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - **Panel header toolbar** (`src/debug/`): undo ↶, redo ↷, **Save**, reset ⟲, in the Leva title bar.
   - Save writes every value to localStorage (`snowball-calendar:panel:v1`). Saved values load automatically on the next visit, also for controls that mount later.
   - Undo / redo: history of panel edits, a burst within 400 ms counts as one step, 100 steps kept. Every store change compares against the previous values, and the module reads the panel's values as soon as it loads (it also cleans up on hot reload), so the first edit after a reload can be undone too. Shortcuts Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y, Ctrl+S (not while typing in a field).
+  - The panel can no longer be dragged by its header (`drag: false`). Leva's drag handler (use-gesture, `filterTaps`) cancels real mouse clicks in the title bar, so the buttons only worked from scripts and shortcuts.
   - Reset: back to the code defaults and forgets the saved values (asks first, undoable).
   - `Roll.navigate.go to`, buttons and monitors are not saved or undone.
 - **Gotcha:** a saved preset overrides new code defaults. After changing a default in code, press reset (or save again) to see it.
