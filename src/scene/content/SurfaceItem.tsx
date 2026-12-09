@@ -6,10 +6,10 @@ import { useSnowballRadius } from '../Snowball'
 
 /** Angle from the top (degrees) where an item starts sinking, and where it is gone. */
 export const sinkSettings = {
-  start: 25,
-  end: 80,
+  start: 20,
+  end: 132,
   /** How far it sinks below the surface (world units) when gone. */
-  depth: 0.25,
+  depth: 0.55,
 }
 
 const X = new Vector3(1, 0, 0)
@@ -49,7 +49,7 @@ export function SurfaceItem({
   useFrame(() => {
     const g = sinker.current
     if (!g) return
-    const fromTop = Math.abs((progress.get() - day) * rollSettings.dayAngle + MathUtils.radToDeg(along))
+    const fromTop = Math.abs((progress.get() - day) * rollSettings.dayAngle + rollSettings.offset + MathUtils.radToDeg(along))
     const t = MathUtils.smoothstep(fromTop, sinkSettings.start, sinkSettings.end)
     const s = 1 - t
     g.visible = s > 0.001

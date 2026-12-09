@@ -15,7 +15,7 @@ export function RollingWorld({ inputEnabled = true }: { inputEnabled?: boolean }
   useRollInput(inputEnabled)
 
   useFrame(() => {
-    if (world.current) world.current.rotation.x = progress.get() * MathUtils.degToRad(rollSettings.dayAngle)
+    if (world.current) world.current.rotation.x = MathUtils.degToRad(progress.get() * rollSettings.dayAngle + rollSettings.offset)
   })
 
   return (

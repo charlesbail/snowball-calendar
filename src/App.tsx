@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import { Leva } from 'leva'
+import { PanelToolbar } from './debug/PanelToolbar'
 import { Scene } from './scene/Scene'
 
 export function App() {
@@ -15,7 +16,7 @@ export function App() {
           <Scene />
         </Canvas>
       </div>
-      <Leva collapsed titleBar={{ title: 'Debug' }} />
+      <Leva collapsed titleBar={{ title: <PanelToolbar /> }} />
     </>
   )
 }

@@ -74,7 +74,7 @@ function DayLine({
     const a = MathUtils.degToRad(rollSettings.dayAngle)
     pivot.current.rotation.x = -(border + 0.5) * a
     // Fade lines that are far from the top (they'd only clutter the back of the ball).
-    const fromTop = Math.abs((progress.get() - (border + 0.5)) * rollSettings.dayAngle)
+    const fromTop = Math.abs((progress.get() - (border + 0.5)) * rollSettings.dayAngle + rollSettings.offset)
     const fade = 1 - MathUtils.smoothstep(fromTop, 60, 120)
     const m = mesh.current.material as MeshBasicMaterial
     m.color.copy(col.set(color)).multiplyScalar(glow)

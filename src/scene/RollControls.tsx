@@ -26,6 +26,7 @@ export function RollControls() {
     }),
     layout: folder({
       dayAngle: { value: rollSettings.dayAngle, min: 30, max: 180, step: 1, label: 'day angle °' },
+      offset: { value: rollSettings.offset, min: -60, max: 60, step: 0.5, label: 'roll offset °', hint: 'Rotates the whole ball: >0 tips today towards you, <0 away' },
       sinkStart: { value: sinkSettings.start, min: 0, max: 180, step: 1, label: 'sink start °' },
       sinkEnd: { value: sinkSettings.end, min: 0, max: 180, step: 1, label: 'sink end °' },
       sinkDepth: { value: sinkSettings.depth, min: 0, max: 1, step: 0.01, label: 'sink depth' },
@@ -42,6 +43,7 @@ export function RollControls() {
     rollSettings.wheelSpeed = values.wheelSpeed
     rollSettings.swipeUpIsNext = values.swipeUpIsNext
     rollSettings.dayAngle = values.dayAngle
+    rollSettings.offset = values.offset
     sinkSettings.start = values.sinkStart
     sinkSettings.end = Math.max(values.sinkEnd, values.sinkStart + 1)
     sinkSettings.depth = values.sinkDepth

@@ -18,6 +18,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ✅ merged |
 | 5 | Gifts and props per day, gift reveal | `feat/05-content` | ✅ merged |
 | 6 | Look: background, snow, post-fx | `feat/06-look` | ✅ merged |
+| 6b | Tuning: sink defaults, roll offset, panel save/undo | `feat/06b-tuning` | ✅ done (awaiting merge) |
 | 7 | Day number and micro-interactions | `feat/07-ui` | ⏳ next |
 | 8 | Full debug panel and presets | `feat/08-debug` | ☐ |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
@@ -98,6 +99,18 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - `Look.tsx`: Leva → Look (background, snow, post-fx) and an `EffectComposer` with **Bloom** (threshold 1.05: only the star, lines, rim and glitter glow), **LensDistortion as fisheye** (amount 0.06, zoom 0.88; lower zoom if black corners appear), **TiltShift2** (off by default), **Vignette**, and a final **ToneMapping (ACES)**.
 - **Gotcha:** with the composer the renderer's tone mapping no longer applies, so ACES has to be the last effect, or the white ball blows out.
 - Note: the fisheye zooms in a little, so the ball now looks slightly bigger than the mockup (camera distance or fisheye zoom can compensate).
+
+### 2026-12-09: step 6b, tuning (user feedback)
+- Branch `feat/06b-tuning`.
+- Sink defaults from the user: start 20°, end 132°, depth 0.55 (`sinkSettings` in `SurfaceItem.tsx`).
+- **Roll offset** (`rollSettings.offset`, Roll → layout → roll offset °): extra rotation of the whole ball. >0 tips today towards the camera. Sinking and day-line fading take it into account.
+- **Panel header toolbar** (`src/debug/`): undo ↶, redo ↷, **Save**, reset ⟲, in the Leva title bar.
+  - Save writes every value to localStorage (`snowball-calendar:panel:v1`). Saved values load automatically on the next visit, also for controls that mount later.
+  - Undo / redo: history of panel edits, a burst within 400 ms counts as one step, 100 steps kept. Shortcuts Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y, Ctrl+S (not while typing in a field).
+  - Reset: back to the code defaults and forgets the saved values (asks first, undoable).
+  - `Roll.navigate.go to`, buttons and monitors are not saved or undone.
+- **Gotcha:** a saved preset overrides new code defaults. After changing a default in code, press reset (or save again) to see it.
+- **Gotcha:** several quick writes to one file can leave Vite serving a stale copy; `touch` the file to refresh.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

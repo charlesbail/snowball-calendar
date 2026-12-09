@@ -17,6 +17,8 @@ export const progress = motionValue(0)
 export const rollSettings = {
   /** Degrees of sphere rotation between two days. */
   dayAngle: 90,
+  /** Extra rotation of the whole ball (degrees): >0 tips the current day towards the camera. */
+  offset: 0,
   /** Days travelled when dragging the full screen height. */
   sensitivity: 1.4,
   /** true: swipe up = next day (like scrolling a feed). */
