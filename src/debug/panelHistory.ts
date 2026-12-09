@@ -21,9 +21,12 @@ const SKIPPED_TYPES = new Set(['BUTTON', 'BUTTON_GROUP', 'MONITOR'])
 
 const defaults: Values = {}
 const hydrated = new Set<string>()
+/** Values as of the previous store change, so every edit knows what it replaced. */
+let last: Values = {}
 let history: Values[] = [{}]
 let index = 0
 let applying = false
+let burstOpen = false
 let timer: ReturnType<typeof setTimeout> | undefined
 let savedAt = 0
 
@@ -31,8 +34,8 @@ const listeners = new Set<() => void>()
 let snapshot = { canUndo: false, canRedo: false, savedAt: 0, hasSaved: false }
 const emit = () => {
   snapshot = {
-    canUndo: index > 0,
-    canRedo: index < history.length - 1,
+    canUndo: index > 0 || burstOpen,
+    canRedo: !burstOpen && index < history.length - 1,
     savedAt,
     hasSaved: readSaved() !== null,
   }
@@ -66,54 +69,71 @@ function apply(values: Values) {
   const present = currentValues()
   const changes: Values = {}
   for (const [path, v] of Object.entries(values)) if (path in present && !same(present[path], v)) changes[path] = v
-  if (Object.keys(changes).length === 0) return
-  applying = true
-  try {
-    levaStore.set(changes, false)
-  } finally {
-    applying = false
+  if (Object.keys(changes).length > 0) {
+    applying = true
+    try {
+      levaStore.set(changes, false)
+    } finally {
+      applying = false
+    }
   }
+  last = currentValues()
 }
 
-/** Called on every store change: hydrate new controls, then record edits. */
-function onStoreChange() {
-  if (applying) return
-  const now = currentValues()
-
-  // New controls: remember their code default, then apply any saved value once.
+/** Remember the code default of controls seen for the first time, and apply their saved value. */
+function hydrate(now: Values) {
   const saved = readSaved()
   const fresh: Values = {}
+  let any = false
   for (const path of Object.keys(now)) {
     if (hydrated.has(path)) continue
     hydrated.add(path)
+    any = true
     defaults[path] = now[path]
-    if (saved && path in saved) fresh[path] = saved[path]
+    if (saved && path in saved && !same(saved[path], now[path])) fresh[path] = saved[path]
   }
   if (Object.keys(fresh).length) apply(fresh)
-
-  clearTimeout(timer)
-  timer = setTimeout(record, GROUP_MS)
+  return any
 }
 
-function record() {
+/** Called on every store change. */
+function onStoreChange() {
+  if (applying) return
+  const before = last
   const now = currentValues()
-  const top = history[index]
-  const edited = Object.keys(now).some((p) => p in top && !same(top[p], now[p]))
-  if (!edited) {
-    // Only new controls appeared: fold them into the current step.
-    history[index] = { ...top, ...now }
-    return
+  const edited = Object.keys(now).some((p) => p in before && !same(before[p], now[p]))
+  const appeared = hydrate(now)
+  const current = appeared ? currentValues() : now
+
+  if (edited) {
+    if (!burstOpen) {
+      // A new edit starts: the current history step is the state just before it.
+      history = history.slice(0, index + 1)
+      history[index] = { ...history[index], ...before }
+      burstOpen = true
+      emit()
+    }
+    clearTimeout(timer)
+    timer = setTimeout(closeBurst, GROUP_MS)
+  } else if (appeared) {
+    // Only new controls: fold them into the current step.
+    history[index] = { ...history[index], ...current }
   }
-  history = history.slice(0, index + 1)
-  history.push(now)
+  last = current
+}
+
+function closeBurst() {
+  clearTimeout(timer)
+  if (!burstOpen) return
+  burstOpen = false
+  history.push(currentValues())
   if (history.length > LIMIT) history.shift()
   index = history.length - 1
   emit()
 }
 
 function jump(to: number) {
-  clearTimeout(timer)
-  record() // don't lose an edit that's still being grouped
+  closeBurst() // don't lose an edit that's still being grouped
   if (to < 0 || to >= history.length) return
   index = to
   apply(history[index])
@@ -130,10 +150,15 @@ export const panelHistory = {
   },
   /** Back to code defaults and forget the saved values (undoable). */
   reset() {
+    closeBurst()
     localStorage.removeItem(STORAGE_KEY)
+    const before = currentValues()
     apply(defaults)
-    clearTimeout(timer)
-    record()
+    if (!same(before, last)) {
+      history = history.slice(0, index + 1)
+      history.push(last)
+      index = history.length - 1
+    }
     emit()
   },
   /** Current values as JSON (for sharing a preset). */
@@ -145,20 +170,31 @@ export const panelHistory = {
   getSnapshot: () => snapshot,
 }
 
-levaStore.useStore.subscribe(onStoreChange)
+// Start from whatever is already in the panel (controls may exist before this module loads,
+// e.g. after a hot reload), so the very first edit can be undone.
+last = currentValues()
+hydrate(last)
+history = [last]
+const unsubscribe = levaStore.useStore.subscribe(onStoreChange)
 emit()
 
-// Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y — except while typing in a field (native undo there).
-window.addEventListener('keydown', (e) => {
+// Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y, Ctrl/Cmd+S, except while typing in a field (native undo there).
+function onKeyDown(e: KeyboardEvent) {
   const target = e.target as HTMLElement | null
   if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
   if (!(e.ctrlKey || e.metaKey)) return
   const key = e.key.toLowerCase()
   if (key === 'z' && !e.shiftKey) panelHistory.undo()
   else if ((key === 'z' && e.shiftKey) || key === 'y') panelHistory.redo()
-  else if (key === 's') {
-    e.preventDefault()
-    panelHistory.save()
-  } else return
+  else if (key === 's') panelHistory.save()
+  else return
   e.preventDefault()
+}
+window.addEventListener('keydown', onKeyDown)
+
+// On hot reload, drop this copy's listeners so only the new one records.
+import.meta.hot?.dispose(() => {
+  unsubscribe()
+  window.removeEventListener('keydown', onKeyDown)
+  clearTimeout(timer)
 })
