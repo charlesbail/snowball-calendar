@@ -1,0 +1,57 @@
+:root {
+  --phone-w: 420px;
+  --phone-h: 912px;
+  --cobalt: #1f4fff;
+  --night: #0b1f6b;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: #05091f;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: 'Rubik', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Full screen on a phone; on desktop, an iPhone Air sized frame in the middle. */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+
+@media (min-width: 600px) {
+  #root {
+    display: grid;
+    place-items: center;
+  }
+
+  .stage {
+    width: var(--phone-w);
+    height: var(--phone-h);
+    max-height: 100vh;
+    border-radius: 48px;
+    box-shadow:
+      0 0 0 10px #15172a,
+      0 30px 80px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.stage canvas {
+  display: block;
+}

@@ -12,8 +12,8 @@ Read this first when starting a new session. Update it at the end of every sessi
 | # | Step | Branch | Status |
 |---|------|--------|--------|
 | 0 | Planning, PRD, .gitignore | `main` | ✅ done |
-| 1 | Project setup (Vite, React, R3F, Leva) | `feat/01-project-setup` | ⏳ next |
-| 2 | Download Noël gifts and props | `feat/02-assets` | ☐ |
+| 1 | Project setup (Vite, React, R3F, Leva) | `feat/01-project-setup` | ✅ done (awaiting merge) |
+| 2 | Download Noël gifts and props | `feat/02-assets` | ⏳ next |
 | 3 | Snowball sphere and lighting | `feat/03-sphere` | ☐ |
 | 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ☐ |
 | 5 | Gifts and props per day, gift reveal | `feat/05-content` | ☐ |
@@ -31,6 +31,16 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - All decisions are recorded in PRD.md.
 - Wrote `.gitignore` (excludes `.refs/`, `*.figcraft`, `public/models/*.glb`, builds, env files).
 - Next: step 1 on `feat/01-project-setup`.
+
+### 2026-12-09: step 1, project setup
+- Branch `feat/01-project-setup`.
+- Vite 8, React 19.3, TypeScript 7, three 0.187, R3F 9.8, drei 10.7, @react-three/postprocessing 3.2, motion 15, Leva 0.10, Rubik 800 (@fontsource).
+- React is pinned to `~19.3` because R3F 9.8 supports React `<19.4`.
+- Scripts: `npm run dev` (local), `npm run dev:lan` (reachable from the iPhone over Wi-Fi), `npm run typecheck`, `npm run build`.
+- Desktop shows a 420×912 iPhone Air frame; phones get full screen.
+- `src/scene/Scene.tsx` is a placeholder sphere (spin, colour, radius in Leva), replaced in step 3.
+- `public/models/` is ready for the GLB files (they are git-ignored).
+- Next: step 2 on `feat/02-assets`.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.
