@@ -14,9 +14,9 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 0 | Planning, PRD, .gitignore | `main` | ✅ done |
 | 1 | Project setup (Vite, React, R3F, Leva) | `feat/01-project-setup` | ✅ merged |
 | 2 | Download Noël gifts and props | `feat/02-assets` | ✅ merged |
-| 3 | Snowball sphere and lighting | `feat/03-sphere` | ✅ done (awaiting merge) |
-| 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ⏳ next |
-| 5 | Gifts and props per day, gift reveal | `feat/05-content` | ☐ |
+| 3 | Snowball sphere and lighting | `feat/03-sphere` | ✅ merged |
+| 4 | Treadmill rotation, drag and snap | `feat/04-rotation` | ✅ done (awaiting merge) |
+| 5 | Gifts and props per day, gift reveal | `feat/05-content` | ⏳ next |
 | 6 | Look: background, snow, post-fx | `feat/06-look` | ☐ |
 | 7 | Day number and micro-interactions | `feat/07-ui` | ☐ |
 | 8 | Full debug panel and presets | `feat/08-debug` | ☐ |
@@ -62,6 +62,17 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - Leva → View: `snowball` / `gallery`, `orbit` (free camera), background colour, `preview gift` (gift-pack-01 on top, temporary, to check scale: about half the sphere's width like the mockup).
 - **Leva keeps its values across hot reloads.** After changing a default in code, reload the page to see it.
 - Not done yet (step 6, look): the mockup's grey lower-half shading, fresnel rim, clay fingerprint texture, background gradient.
+
+### 2026-12-09: step 4, rotation, drag and snap
+- Branch `feat/04-rotation`.
+- `src/state/roll.ts`: the shared roll state. `progress` is a **Motion value in days** (0 = day 1 … 23 = day 24) with velocity. `snapTo(day)` springs there (Motion `animate`, spring type, keeps velocity). `release()` projects the fling (velocity × momentum, capped by `maxSkip`) and snaps. The rubber band past day 1 and day 24 is softened by `rubber`. Dev helper: `window.__roll` in the console.
+- `src/scene/useRollInput.ts`: vertical pointer drag (touch and mouse) plus wheel/trackpad. Horizontal movement is ignored. **Swipe up = next day** by default (toggle in Leva).
+- `src/scene/RollingWorld.tsx`: rotates the snowball around X by `progress × dayAngle`. The next day rises from behind over the top; the previous one rolls down the front.
+- `src/scene/DaySlots.tsx`: **treadmill**. Day d sits at `-d × dayAngle`; only the current day ±2 are mounted. A day shrinks and sinks into the snow between `sink start°` and `sink end°` from the top (25° → 80°), so days that share a spot (every 4 days at 90°) never show together. It also gives the "leaving day sinks into the snow" exit from the PRD.
+- Placeholder content: one Noël gift per day (`day % 6`). Real gifts and props come in step 5.
+- Leva → Roll: day and progress monitors, go to / jump / prev / next; feel (sensitivity, momentum, max skip, stiffness, damping, rubber, wheel speed, swipe direction); layout (day angle, sink start/end).
+- Tested in the browser at 420×912: wheel snaps to day 2; pushing before day 1 stretches to −0.75 then springs back; a 300 px real-speed swipe flings exactly one day.
+- Next (step 5): tap vs drag needs a movement threshold so tapping the gift doesn't start a roll.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

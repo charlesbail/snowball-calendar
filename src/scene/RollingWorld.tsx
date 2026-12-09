@@ -1,0 +1,27 @@
+import { useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { MathUtils, type Group } from 'three'
+import { progress, rollSettings } from '../state/roll'
+import { DaySlots } from './DaySlots'
+import { RollControls } from './RollControls'
+import { Snowball } from './Snowball'
+import { useRollInput } from './useRollInput'
+
+/** The snowball and its days, rotating around X with the shared roll progress. */
+export function RollingWorld({ inputEnabled = true }: { inputEnabled?: boolean }) {
+  const world = useRef<Group>(null)
+  useRollInput(inputEnabled)
+
+  useFrame(() => {
+    if (world.current) world.current.rotation.x = progress.get() * MathUtils.degToRad(rollSettings.dayAngle)
+  })
+
+  return (
+    <>
+      <RollControls />
+      <Snowball ref={world}>
+        <DaySlots />
+      </Snowball>
+    </>
+  )
+}

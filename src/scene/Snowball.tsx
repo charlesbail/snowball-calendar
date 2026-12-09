@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useMemo } from 'react'
+import { createContext, forwardRef, useContext, useEffect, useMemo } from 'react'
 import { IcosahedronGeometry, Vector3, type Group } from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { SimplexNoise } from 'three/examples/jsm/math/SimplexNoise.js'
@@ -62,6 +62,10 @@ function mulberry32(seed: number) {
   }
 }
 
+/** Radius of the snowball, for children that need to sit on its surface. */
+export const SnowballRadius = createContext(1)
+export const useSnowballRadius = () => useContext(SnowballRadius)
+
 export const Snowball = forwardRef<Group, { children?: React.ReactNode }>(function Snowball(
   { children },
   ref,
@@ -103,7 +107,7 @@ export const Snowball = forwardRef<Group, { children?: React.ReactNode }>(functi
           envMapIntensity={s.envIntensity}
         />
       </mesh>
-      {children}
+      <SnowballRadius.Provider value={s.radius}>{children}</SnowballRadius.Provider>
     </group>
   )
 })
