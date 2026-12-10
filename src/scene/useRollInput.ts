@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import {
+  MAX_PROGRESS,
   progress,
   release,
   rollSettings,
   rubberBand,
+  snapTo,
   stopSnap,
   unRubberBand,
 } from '../state/roll'
@@ -12,6 +14,8 @@ import {
 /**
  * Vertical drag (touch or mouse) and wheel/trackpad roll the sphere.
  * Horizontal movement is ignored on purpose: forward/backward only.
+ * Keyboard: each Arrow Down / Arrow Up press jumps one day forward / back (same direction as the
+ * wheel: down = next when swipeUpIsNext). Presses during the spring add up from its target.
  */
 export function useRollInput(enabled = true) {
   const el = useThree((s) => s.gl.domElement)
@@ -65,12 +69,32 @@ export function useRollInput(enabled = true) {
       wheelTimer = window.setTimeout(release, 120)
     }
 
+    // Target of the last arrow-key jump, so quick presses stack (3 presses = 3 days) instead of
+    // rounding from wherever the spring is.
+    let keyTarget: number | null = null
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      // Leave the arrows to the debug panel's fields.
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      e.preventDefault()
+      if (dragging) return
+      const down = e.key === 'ArrowDown' ? 1 : -1
+      const step = down * (rollSettings.swipeUpIsNext ? 1 : -1)
+      const base = keyTarget !== null && progress.isAnimating() ? keyTarget : Math.round(progress.get())
+      keyTarget = Math.min(MAX_PROGRESS, Math.max(0, base + step))
+      snapTo(keyTarget)
+    }
+
     el.addEventListener('pointerdown', onDown)
     el.addEventListener('pointermove', onMove)
     el.addEventListener('pointerup', onUp)
     el.addEventListener('pointercancel', onUp)
     el.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('keydown', onKey)
     return () => {
+      window.removeEventListener('keydown', onKey)
       el.removeEventListener('pointerdown', onDown)
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerup', onUp)
