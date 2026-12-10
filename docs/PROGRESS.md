@@ -20,7 +20,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 6 | Look: background, snow, post-fx | `feat/06-look` | ✅ merged |
 | 6b | Tuning: sink defaults, roll offset, panel save/undo | `feat/06b-tuning` | ✅ merged |
 | 6c | Snow mounds + item shading | `feat/06c-mounds` | ✅ merged |
-| 7 | Day number and micro-interactions | `feat/07-ui` | ⏳ next |
+| 7 | Day number and micro-interactions | `feat/07-ui` | 👀 in review |
 | 8 | Full debug panel and presets | `feat/08-debug` | ☐ |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
@@ -121,6 +121,21 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
   - Footprint and height come from `DaySlots` (gift parts and offsets, prop size × scale).
   - Panel: Roll → snow mound (on/off, width, height, rise until, flatten from). Dev: `window.__sink` = sinkSettings.
 - **Item shading** (`tint.ts`): gifts and props take the snowball's bottom shade (same colour and amount, shared uniforms), based on the direction from the ball centre (world origin), so items on the lower face sit in the same light as the snow. Panel: Snowball → surface → shade items (0..1).
+
+### 2026-12-10: step 7, day number and micro-interactions
+- Branch `feat/07-ui`. New files: `src/state/speed.ts`, `src/scene/ui/` (`dayNumber.ts`, `PowderTrail.tsx`, `UiControls.tsx`). Panel → new **UI** folder (day number, speed fx, powder).
+- **Day number** (`ui/dayNumber.ts`): drawn **inside the background shader**, so it really overlay-blends with the gradient and the ball, gift and props cover it (as in the mockup). Digits 0–9 are painted once with Rubik 800 into a canvas atlas (redrawn when the font has loaded). Overlay is computed in sRGB, like a design tool. Zero-padded "01" by default (`pad 01` off = "1", centred).
+  - **Odometer, scrubbed**: units position = day mod 10, the tens digit only rolls while the units go 9 → 0. The digits roll with the finger and the spring, in the scroll direction (new digit comes from below on swipe up).
+  - Size and position defaults were measured at 420×912 with the default fisheye: height 0.18, centre y 0.72 (screen fraction, before the fisheye) land on the mockup's 168 px digits centred at y 228. Without fisheye it would be about 0.184 / 0.75.
+  - Hidden when Look → background → gradient is off (it lives in that shader).
+- **Scroll-speed feedback** (`state/speed.ts`): one smoothed velocity in days/s, updated once per frame (`useFrame` priority −1 in `UiControls`) from the **change in progress per frame**. Not Motion's `getVelocity()`: that drops to 0 when the last update is older than 30 ms, so slow or dropped frames made the effects flicker. `full at` = speed that gives the full effect.
+  - **Lean**: each `SurfaceItem` has a lean group (between sinker and yaw, pivot at the base) on a spring (stiffness/damping → wobble when the ball stops), leaning back against the roll. Small per-item variation. Gift leans `gift lean ×` (0.45) of the props.
+  - **Number stretch + blur**: taller and blurred vertically (9-tap tent in the shader) with speed.
+- **Snow tracks = powder trail** (user's choice, `ui/PowderTrail.tsx`): when rolling fast, puffs are kicked off the ball near its silhouette (white powder doesn't read over the white ball), with part of the surface speed, an outward pop and a lift off the top; then drag, gravity, grow and fade. World space via `createPortal` to the scene root (keeps the snowball radius context). Panel: rate, threshold, kick, pop, gravity, drag, life, size, opacity, colour. Dev: `window.__powder`, `window.__speed`.
+- **Decided: no ultra-text.** It needs three's WebGPURenderer, while our post-fx (`@react-three/postprocessing`) is WebGL only, and it's a very new project (single commit, no releases). The number needs 2 digits only; the gift label stays HTML (backdrop blur).
+- Tested at 420×912 with real mouse input: drag flings to day 4 and the number rolls to "04"; halfway positions and 09 → 10 roll correctly; panel folder, `pad 01` checkbox and toolbar undo work with real clicks; gift tap still opens. No localStorage panel preset was written (nothing pressed Save).
+- **Testing gotcha:** the in-app browser pane renders only 2–3 frames per second, so the speed effects and powder can't be judged there at their real feel (powder was checked with a 25× rate). Tune them on the iPhone (`npm run dev:lan`).
+- Known, not from this step: React "synchronously unmount a root" errors in dev come from drei `<Html>` (gift label) under StrictMode.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

@@ -2,9 +2,10 @@ import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Color, ShaderMaterial, Vector2 } from 'three'
 import { progress } from '../../state/roll'
+import { numberGLSL, numberUniforms, updateNumberUniforms } from '../ui/dayNumber'
 
 /**
- * Full-screen background drawn in the scene (so the HTML day number can blend over it):
+ * Full-screen background drawn in the scene, with the big day number blended into it (ui/dayNumber.ts):
  * several radial gradients with a halo behind the snowball. The halo breathes and the
  * palette drifts between cobalt and deep navy as you scroll (FigCraft comment), looping.
  */
@@ -44,6 +45,7 @@ uniform vec3 uNavy;
 uniform vec3 uEdge;
 uniform vec3 uTop;
 varying vec2 vUv;
+${numberGLSL}
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -72,6 +74,9 @@ void main() {
   // A cooler light from the top.
   col = mix(col, uTop, smoothstep(0.7, 1.1, vUv.y) * 0.3);
 
+  // The big day number, overlay-blended over the gradient (the ball is drawn over it).
+  col = applyDayNumber(col, vUv, uRes);
+
   // Tiny dither so gradients don't band.
   col += (hash(gl_FragCoord.xy + uTime) - 0.5) / 255.0;
   gl_FragColor = vec4(col, 1.0);
@@ -99,6 +104,7 @@ export function GradientBackground({ settings }: { settings: BackgroundSettings 
           uNavy: { value: new Color() },
           uEdge: { value: new Color() },
           uTop: { value: new Color() },
+          ...numberUniforms,
         },
       }),
     [],
@@ -116,6 +122,7 @@ export function GradientBackground({ settings }: { settings: BackgroundSettings 
     u.uNavy.value.set(settings.navy)
     u.uEdge.value.set(settings.edge)
     u.uTop.value.set(settings.top)
+    updateNumberUniforms()
   })
 
   return (

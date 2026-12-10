@@ -78,7 +78,7 @@ function DaySlot({ day, isCurrent }: { day: number; isCurrent: boolean }) {
 
   return (
     <group ref={pivot}>
-      <SurfaceItem day={day} footprint={giftFootprint} height={giftHeight}>
+      <SurfaceItem day={day} footprint={giftFootprint} height={giftHeight} isGift>
         <Suspense fallback={null}>
           <Gift day={day} variant={variant} isCurrent={isCurrent} replayToken={s.replayToken} />
         </Suspense>

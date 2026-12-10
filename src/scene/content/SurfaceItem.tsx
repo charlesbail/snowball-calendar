@@ -2,6 +2,7 @@ import { useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils, Quaternion, Vector3, type Group, type Mesh } from 'three'
 import { progress, rollSettings } from '../../state/roll'
+import { speed, speedSettings } from '../../state/speed'
 import { useSnowballMaterial, useSnowballRadius } from '../Snowball'
 import { moundGeometry } from './moundGeometry'
 
@@ -40,6 +41,7 @@ export function SurfaceItem({
   yaw = 0,
   footprint = 0.3,
   height = 0.4,
+  isGift = false,
   children,
 }: {
   day: number
@@ -50,26 +52,45 @@ export function SurfaceItem({
   footprint?: number
   /** Item height (world units), so the mound never buries it. */
   height?: number
+  /** The gift leans less than the props when scrolling fast (speedSettings.giftLean). */
+  isGift?: boolean
   children: ReactNode
 }) {
   const radius = useSnowballRadius()
   const snowMaterial = useSnowballMaterial()
   const sinker = useRef<Group>(null)
+  const leaner = useRef<Group>(null)
+  // Lean spring state (radians, radians/s). Each item gets a slightly different lean.
+  const leanState = useRef({ angle: 0, vel: 0, jitter: 0.85 + 0.3 * Math.abs(Math.sin(along * 91.7 + side * 47.3)) })
   const mound = useRef<Mesh>(null)
   const geometry = useMemo(() => moundGeometry(radius, footprint * sinkSettings.moundWidth), [radius, footprint])
 
-  const { position, quaternion } = useMemo(() => {
+  // Yaw is applied inside the lean, so every item leans along the roll whatever its facing.
+  const { position, quaternion, yawQuaternion } = useMemo(() => {
     const q = new Quaternion()
       .setFromAxisAngle(X, along)
       .multiply(new Quaternion().setFromAxisAngle(Z, -side))
     const pos = new Vector3(0, radius - 0.008, 0).applyQuaternion(q)
-    q.multiply(new Quaternion().setFromAxisAngle(Y, yaw))
-    return { position: pos, quaternion: q }
+    return { position: pos, quaternion: q, yawQuaternion: new Quaternion().setFromAxisAngle(Y, yaw) }
   }, [along, side, yaw, radius])
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const g = sinker.current
     if (!g) return
+
+    // Scroll-speed lean: the ball's top moves towards the camera when going to later days,
+    // so items lean back (away from it), like inertia, then wobble back upright.
+    const l = leaner.current
+    if (l) {
+      const st = leanState.current
+      const k = speedSettings
+      const target = -Math.sign(speed.v) * speed.norm * MathUtils.degToRad(k.leanMax) * (isGift ? k.giftLean : 1) * st.jitter
+      const dt = Math.min(delta, 1 / 30)
+      st.vel += (k.leanStiffness * (target - st.angle) - k.leanDamping * st.vel) * dt
+      st.angle += st.vel * dt
+      l.rotation.x = st.angle
+    }
+
     const fromTop = Math.abs((progress.get() - day) * rollSettings.dayAngle + rollSettings.offset + MathUtils.radToDeg(along))
     const t = MathUtils.smoothstep(fromTop, sinkSettings.start, sinkSettings.end)
     const s = 1 - t
@@ -95,7 +116,11 @@ export function SurfaceItem({
 
   return (
     <group position={position} quaternion={quaternion}>
-      <group ref={sinker}>{children}</group>
+      <group ref={sinker}>
+        <group ref={leaner}>
+          <group quaternion={yawQuaternion}>{children}</group>
+        </group>
+      </group>
       {snowMaterial && (
         <mesh
           ref={mound}

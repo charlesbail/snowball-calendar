@@ -7,6 +7,8 @@ import { DaySlots } from './DaySlots'
 import { DayLines } from './look/DayLines'
 import { RollControls } from './RollControls'
 import { Snowball } from './Snowball'
+import { PowderTrail } from './ui/PowderTrail'
+import { UiControls } from './ui/UiControls'
 import { useRollInput } from './useRollInput'
 
 /** The snowball and its days, rotating around X with the shared roll progress. */
@@ -21,9 +23,11 @@ export function RollingWorld({ inputEnabled = true }: { inputEnabled?: boolean }
   return (
     <ContentControls>
       <RollControls />
+      <UiControls />
       <Snowball ref={world}>
         <DaySlots />
         <DayLines />
+        <PowderTrail />
       </Snowball>
     </ContentControls>
   )
