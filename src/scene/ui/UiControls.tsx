@@ -57,7 +57,7 @@ export function UiControls() {
         fxEchoes: { value: f.echoes, label: 'echoes', hint: 'Faded copies behind' },
         fxEchoGap: { value: f.echoGap, min: 0.05, max: 1, step: 0.01, label: 'echo gap' },
         fxBlur: { value: f.blur, label: 'blur', hint: 'Smooth blur trail behind' },
-        fxBlurLength: { value: f.blurLength, min: 0, max: 0.6, step: 0.005, label: 'blur length' },
+        fxBlurLength: { value: f.blurLength, min: 0, max: 1.5, step: 0.005, label: 'blur length' },
         fxGap: { value: f.gap, min: 1, max: 4, step: 0.05, label: 'number gap', hint: 'Distance between numbers on the strip, in digit cells' },
         fxTopFade: { value: f.topFade, min: 0, max: 0.4, step: 0.005, label: 'top fade', hint: 'Fraction of the screen height where the outgoing number fades out' },
         fxStiffness: { value: f.stiffness, min: 20, max: 600, step: 5, label: 'spring stiffness' },
