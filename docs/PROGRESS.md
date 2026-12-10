@@ -23,7 +23,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 7 | Day number and micro-interactions | `feat/07-ui` | ✅ merged |
 | 7b | Whole-number roll + directional smear | `feat/07b-number-roll` | ✅ merged |
 | 7c | No "00" / "25" past the ends | `fix/07c-no-zero` | ✅ merged |
-| 7d | Two days on the ball + ghost | `feat/07d-two-days` | 👀 in review |
+| 7d | Two days on the ball + ghost | `feat/07d-two-days` | ✅ merged |
 | 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
