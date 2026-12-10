@@ -30,9 +30,9 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 9 | Number stretches on slow rolls too | `feat/09-roll-stretch` | ✅ merged |
 | 10 | Speed feel: snow streaks, camera pull back, edge blur | `feat/10-speed-feel` | ✅ merged |
 | 11 | Number streaks with rounded drip tips | `feat/11-round-streaks` | ✅ merged |
-| 12 | Gift squash and stretch | `feat/12-gift-squash` | 🔄 in review |
+| 12 | Gift squash and stretch | `feat/12-gift-squash` | ✅ merged |
 | 13 | Gift bend + arrival stretch | `feat/13-gift-bend` (from step 12) | 🅿️ parked (too subtle) |
-| 14 | Gift lean as the main value, props timing variation | `feat/14-gift-lean` (from step 12) | 🔄 in review |
+| 14 | Gift lean as the main value, props timing variation | `feat/14-gift-lean` (from step 12) | ✅ merged |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
 Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look and effects come next, in rounds.
@@ -277,6 +277,8 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - `SurfaceItem.tsx`: each prop gets a fixed timing value (−1..1, from its along/side); its spring stiffness × (1 + leanTiming × timing) and damping × √ of that, so all settle the same way, just at different rhythms.
 - Panel UI → speed fx: **gift lean °** (0–80), **props lean ×** (0–2), **props timing var.** (0–0.9); `lean max °` and `gift lean ×` removed. `panel.json` migrated (old keys removed, new ones with the values above).
 - Tested on the live lean groups: rolling at ~2 days/s the gift tipped 11–13° and the props 4.3–6.9° (0.46× ±15 %); at ~3 days/s gift peak 44.6°, props 23°. Out of step after the stop (first upright crossing of the 14 visible props): timing 0 → all at 304 ms; 0.3 → 281–311 ms (too subtle); 0.8 → 256–329 ms; default set to **0.6** → 269–324 ms, more on later swings. Typecheck passes, no new console errors.
+
+- The user also saved a new snowball look (colour, sheen, roughness, grain, seed, clay off) and day line glow/width. Steps 12 and 14 merged into `main` (fast-forward) on the user's request. Not pushed. `feat/13-gift-bend` stays parked, unmerged.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.
