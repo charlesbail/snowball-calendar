@@ -18,6 +18,11 @@ import { speed } from '../../state/speed'
  * Rolling smears the number like a cartoon: it stretches from its leading edge (the tail more
  * than the head when `taper` is on), gets thinner (`squash`), and springs back with a wobble
  * when the ball stops. Optional: ragged streaks in the tail, echoes, a smooth blur trail.
+ *
+ * The stretch has two parts: how far the ball is between two days (`roll`, so even a slow drag
+ * stretches it: fast rise, hold, fade as the next day settles) plus the scroll speed (`stretch`,
+ * the extra smear when flicking or skipping days). Style `tail`: the number keeps its shape and
+ * only a fading trail grows behind it.
  */
 
 export const numberSettings = {
@@ -40,8 +45,20 @@ export const numberSettings = {
 
 /** The day number's motion: smear, squash, wobble and the open window. */
 export const numberFx = {
-  /** Extra height at very high speed (1 = twice as tall). */
+  /** 'stretch': the number itself gets taller. 'tail': it keeps its shape, a trail grows behind. */
+  style: 'stretch' as 'stretch' | 'tail',
+  /** Stretch from the position between two days, even when dragging slowly (1 = twice as tall). */
+  roll: 1.4,
+  /** Fraction of the way to the next day over which the roll stretch builds up… */
+  rollRise: 0.2,
+  /** …and over which it fades as the next day settles. */
+  rollFall: 0.2,
+  /** Extra stretch from the scroll speed, on top (1 = one more number height at very high speed). */
   stretch: 1,
+  /** Cap on the total stretch. */
+  maxStretch: 2.6,
+  /** Tail style: opacity of the trail at its start (it fades to 0 at its end). */
+  tailOpacity: 0.55,
   /**
    * Speed response (days per second): the effect follows 1 - e^(-speed / response), so it reacts
    * strongly to a calm swipe and levels off. 4: a calm one-day swipe (~2.5 days/s) ≈ 1.45× tall.
@@ -167,6 +184,9 @@ export const numberUniforms = {
   uNumEchoGap: { value: 0.35 },
   uNumGap: { value: 2 },
   uNumTopFade: { value: 0.12 },
+  /** 1 = tail style (crisp number + fading trail), 0 = the number itself stretches. */
+  uNumTail: { value: 0 },
+  uNumTailOpacity: { value: 0.55 },
   /** Roll direction: 1 = numbers move up (later days), -1 = down. Sets the leading edge. */
   uNumDir: { value: 1 },
   /** 0 at rest (crisp bottom edge), 1 at high speed (the edge becomes a long fade, no cut line). */
@@ -193,12 +213,20 @@ export function updateNumberUniforms() {
   // Ease-out response: strong at a calm swipe, levelling off when flicking.
   const fx = numberFx
   const amount = 1 - Math.exp(-Math.abs(speed.v) / Math.max(fx.response, 0.05))
+  // Position between two days: fast rise, hold, fade as the next day settles.
+  const f = u.uNumValue.value - Math.floor(u.uNumValue.value)
+  const smooth = (e: number, x: number) => {
+    const t = Math.min(Math.max(x / Math.max(e, 0.001), 0), 1)
+    return t * t * (3 - 2 * t)
+  }
+  const between = smooth(fx.rollRise, f) * smooth(fx.rollFall, 1 - f)
+  const target = Math.min(fx.roll * between + fx.stretch * amount, fx.maxStretch)
   // The stretch follows on a spring, so it overshoots into a quick squash when the ball stops.
   const st = stretchState
   const now = performance.now()
   const dt = st.last ? Math.min((now - st.last) / 1000, 1 / 30) : 0
   st.last = now
-  st.vel += (fx.stiffness * (fx.stretch * amount - st.x) - fx.damping * st.vel) * dt
+  st.vel += (fx.stiffness * (target - st.x) - fx.damping * st.vel) * dt
   st.x = Math.max(st.x + st.vel * dt, -0.35)
   u.uNumStretch.value = st.x
   u.uNumBlur.value = fx.blur ? fx.blurLength * amount : 0
@@ -209,7 +237,10 @@ export function updateNumberUniforms() {
   u.uNumEchoGap.value = fx.echoGap
   u.uNumGap.value = Math.max(fx.gap, 1)
   u.uNumTopFade.value = Math.max(fx.topFade, 0.001)
-  u.uNumOpen.value = amount
+  u.uNumTail.value = fx.style === 'tail' ? 1 : 0
+  u.uNumTailOpacity.value = fx.tailOpacity
+  // The bottom edge opens with the stretch too, so a slow drag's tail runs on behind the ball.
+  u.uNumOpen.value = Math.max(amount, fx.roll > 0 ? between : 0)
   // Keep the last direction when stopped (the effects are 0 then anyway).
   if (speed.v !== 0) u.uNumDir.value = speed.v > 0 ? 1 : -1
 }
@@ -236,6 +267,8 @@ uniform float uNumEcho;
 uniform float uNumEchoGap;
 uniform float uNumGap;
 uniform float uNumTopFade;
+uniform float uNumTail;
+uniform float uNumTailOpacity;
 
 // Coverage of digit d at q (cell units, centred, y up).
 float numCell(vec2 q, float d) {
@@ -256,9 +289,9 @@ float numWhole(vec2 q, float n) {
 // One number n, with q relative to its centre (cell units), smeared by the stretch s:
 // taller from its leading edge (top when moving up), the tail more than the head with the taper,
 // thinner with the squash, and ragged in the tail with the streaks.
-float numSmeared(vec2 q, float n, float s) {
+float numSmeared(vec2 q, float n, float s, float squash) {
   float tall = max(1.0 + s, 0.2);
-  q.x *= pow(tall, uNumSquash);
+  q.x *= pow(tall, squash);
   float lead = 0.5 * uNumDir;
   float d = (lead - q.y) * uNumDir; // distance behind the leading edge
   float sc = s;
@@ -282,7 +315,19 @@ float numCoverage(vec2 q) {
   for (int i = -1; i <= 2; i++) {
     float k = float(i);
     // Only real days (1..24): pulling past day 1 or day 24 never shows "00" or "25".
-    if (n + k >= 1.0 && n + k <= 24.0) a += numSmeared(vec2(q.x, q.y - (f - k) * uNumGap), n + k, uNumStretch);
+    if (n + k < 1.0 || n + k > 24.0) continue;
+    vec2 p = vec2(q.x, q.y - (f - k) * uNumGap);
+    if (uNumTail > 0.5) {
+      // Tail style: the number stays crisp; behind it a trail of the same strokes (no squash),
+      // fading from the number's trailing edge to the end of the stretch.
+      float s = max(uNumStretch, 0.0);
+      float behind = (0.5 * uNumDir - p.y) * uNumDir - 1.0; // 0 at the trailing edge
+      float fade = 1.0 - smoothstep(0.0, max(s * (1.0 + s * uNumTaper), 0.01), behind);
+      float trail = numSmeared(p, n + k, s, 0.0) * uNumTailOpacity * fade;
+      a += max(numSmeared(p, n + k, min(uNumStretch, 0.0), uNumSquash), trail);
+    } else {
+      a += numSmeared(p, n + k, uNumStretch, uNumSquash);
+    }
   }
   // Bottom edge only (behind the ball): crisp at rest, a long fade at speed.
   float slot = mix(0.44, 0.6, uNumOpen);

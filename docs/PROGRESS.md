@@ -27,6 +27,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 7e | One ghost, one line | `fix/07e-one-ghost` | ✅ merged |
 | 7f | Number smear, open window | `feat/07f-number-smear` | ✅ merged |
 | 8 | Settings saved to files + presets | `feat/08-settings-files` | ✅ merged |
+| 9 | Number stretches on slow rolls too | `feat/09-roll-stretch` | 🔍 in review |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
 Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look and effects come next, in rounds.
@@ -220,6 +221,14 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - Not tested here: the iPhone itself (`npm run dev:lan`).
 - **Gotcha:** two dev servers in this folder (another session's on 5173) both watch `src/settings/`; a save from one reloads pages on the other.
 - **Changing defaults from now on**: edit `panel.json` in the same diff as the code (see step 8 re-planned).
+
+### 2026-12-10: step 9, the number stretches on slow rolls (user feedback)
+- Branch `feat/09-roll-stretch`. The smear only reacted to speed, so a normal or slow roll from one day to the next looked shy; skipping days looked right. Decisions with the user: distance + speed, the number keeps sliding (no snap point, so fast skipping is unchanged), both numbers stretch, the tail reaches behind the ball, plus a "tail only" style.
+- **Roll stretch** (`dayNumber.ts`): target stretch = `roll` × envelope(position between two days) + `stretch` × speed response, capped by `maxStretch`. The envelope is "fast rise, hold": smoothstep up over the first `rollRise` (20%) of the way, full through the middle, down over the last `rollFall` (20%). At rest on a day it is 0. The existing spring still drives it, so the landing squash depends on spring damping (the saved 54 with stiffness 600 is overdamped: no overshoot; lower damping = snappier landing).
+- The bottom edge of the number window now also opens with the envelope, so a slow drag's tail runs on behind the ball (the ball covers its end).
+- **Style** `tail only`: the number keeps its shape (no stretch, no squash) and a trail of the same strokes grows behind it, fading from its trailing edge to the end of the stretch (`tail opacity` at the start).
+- Panel UI → number fx: style, roll stretch (1.4), roll rise (0.2), roll fall (0.2), speed stretch (the old `stretch`, same key), max stretch (2.6), tail opacity (0.55). The 6 new values were added to `panel.json` in this diff; no other value changed.
+- Tested at 420×912, frozen after slow scripted moves (speed settled to 0, so only the roll part shows): forward at 0.26, the "1" stays crisp on top with its tail down behind the gift (as in the user's sketch); halfway is one long streak; rolling back the tail points up; 17.3 stretches both digits of "18" behind the ball; tail only shows a crisp "1" with a fading trail; a real mouse drag rolls and the stretch returns to 0 at rest. No console errors. Feel on the iPhone still to judge.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

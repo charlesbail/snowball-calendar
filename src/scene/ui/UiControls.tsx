@@ -42,7 +42,13 @@ export function UiControls() {
     ),
     'number fx': folder(
       {
-        fxStretch: { value: f.stretch, min: 0, max: 2.5, step: 0.01, label: 'stretch', hint: 'Extra height at very high speed (1 = twice as tall)' },
+        fxStyle: { value: f.style, options: { stretch: 'stretch', 'tail only': 'tail' }, label: 'style', hint: 'stretch: the number gets taller. tail only: it keeps its shape and a fading trail grows behind it' },
+        fxRoll: { value: f.roll, min: 0, max: 3, step: 0.01, label: 'roll stretch', hint: 'Stretch from the position between two days, even when dragging slowly' },
+        fxRollRise: { value: f.rollRise, min: 0.01, max: 0.5, step: 0.01, label: 'roll rise', hint: 'Share of the way to the next day over which the roll stretch builds up' },
+        fxRollFall: { value: f.rollFall, min: 0.01, max: 0.5, step: 0.01, label: 'roll fall', hint: 'Share of the way over which it fades as the next day settles' },
+        fxStretch: { value: f.stretch, min: 0, max: 2.5, step: 0.01, label: 'speed stretch', hint: 'Extra stretch from the scroll speed, on top of the roll stretch' },
+        fxMaxStretch: { value: f.maxStretch, min: 0.2, max: 5, step: 0.05, label: 'max stretch', hint: 'Cap on the total (about 2.5 reaches behind the ball)' },
+        fxTailOpacity: { value: f.tailOpacity, min: 0, max: 1, step: 0.01, label: 'tail opacity', hint: 'Tail only: opacity where the trail starts' },
         fxResponse: { value: f.response, min: 0.5, max: 15, step: 0.1, label: 'response (days/s)', hint: 'Lower = stronger at a calm swipe' },
         fxSquash: { value: f.squash, min: 0, max: 1.5, step: 0.01, label: 'squash', hint: 'Thinner when stretched (1 = keeps its area)' },
         fxTaper: { value: f.taper, label: 'taper', hint: 'The tail stretches more than the head' },
@@ -97,7 +103,13 @@ export function UiControls() {
       leanDamping: v.leanDamping,
     })
     Object.assign(numberFx, {
+      style: v.fxStyle as 'stretch' | 'tail',
+      roll: v.fxRoll,
+      rollRise: v.fxRollRise,
+      rollFall: v.fxRollFall,
       stretch: v.fxStretch,
+      maxStretch: v.fxMaxStretch,
+      tailOpacity: v.fxTailOpacity,
       response: v.fxResponse,
       squash: v.fxSquash,
       taper: v.fxTaper,
