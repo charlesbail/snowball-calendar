@@ -21,7 +21,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 6b | Tuning: sink defaults, roll offset, panel save/undo | `feat/06b-tuning` | ✅ merged |
 | 6c | Snow mounds + item shading | `feat/06c-mounds` | ✅ merged |
 | 7 | Day number and micro-interactions | `feat/07-ui` | ✅ merged |
-| 7b | Whole-number roll + directional smear | `feat/07b-number-roll` | 👀 in review |
+| 7b | Whole-number roll + directional smear | `feat/07b-number-roll` | ✅ merged |
 | 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
