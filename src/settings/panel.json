@@ -142,7 +142,7 @@
   "UI.number fx.fxSquash": 0.23,
   "UI.number fx.fxStiffness": 600,
   "UI.number fx.fxStreakAmount": 0.17,
-  "UI.number fx.fxStreakCount": 14,
+  "UI.number fx.fxStreakCount": 10,
   "UI.number fx.fxStreakRound": 0.6,
   "UI.number fx.fxStreaks": true,
   "UI.number fx.fxStretch": 1.19,
