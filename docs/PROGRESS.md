@@ -29,6 +29,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 8 | Settings saved to files + presets | `feat/08-settings-files` | ✅ merged |
 | 9 | Number stretches on slow rolls too | `feat/09-roll-stretch` | ✅ merged |
 | 10 | Speed feel: snow streaks, camera pull back, edge blur | `feat/10-speed-feel` | ✅ merged |
+| 11 | Number streaks with rounded drip tips | `feat/11-round-streaks` | 🔍 to review |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
 Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look and effects come next, in rounds.
@@ -245,6 +246,12 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - Tested at 420×912: at rest nothing changes; frozen at full drive the snow streaks, the ball is visibly smaller, edges smear with a fringe at the bottom; a real mouse drag (day 1 → 4) takes the drive to 1 and the camera to 1.045 at its peak, then −0.06 overshoot, settled within ~0.6 s; a scripted slow 3 s roll holds drive and camera at 0.35 between days and returns to 0 on the day. No console errors. Feel and GPU cost on the iPhone still to judge (streak sprites grow as vLen², capped).
 - **Arrow keys (user request)** (`useRollInput.ts`): Arrow Down = next day, Arrow Up = previous (follows `swipeUpIsNext`, like the wheel), one day per press through `snapTo`, clamped to days 1–24. Presses while the spring runs add up from the last key target (3 quick presses = 3 days). Ignored in panel inputs, with modifier keys, and while dragging. Tested with real key presses (1 → 2) and synthetic ones: day 6 + 3 quick downs → 9, up → 8, down on day 24 stays 24.
 - Merged into `main` (fast-forward) and the branch deleted, on the user's request. Not pushed.
+
+### 2026-12-10: step 11, rounded number streaks (user request)
+- Branch `feat/11-round-streaks`. The user asked for the number's ragged streaks to be "more rounded". Before: 14 hard columns, each with a random stretch, so the tail ended in a staircase with flat, square tips. Decisions with the user: round drip tips (not a smooth wavy edge), a panel slider for the column count, the pattern stays the same on every roll, and the tips fade softly. I raised that full rounding notches the gaps between drips (a comb at 14 columns), so the user picked partial rounding with a roundness slider.
+- **Shader** (`dayNumber.ts`, `numSmeared`): inside each column the stretch drops along a half-circle towards the column edges, so the streak's end is a half-circle of radius half a column, scaled by `tip roundness` (0 = the old flat steps, 1 = full half-circles). The pull-in grows with the stretch (full from stretch 0.3), so a resting number is never notched. The last 0.6 column of each streak fades out, only in the tail (never inside the digit). At count 14 the column hash is unchanged, so the pattern is the same as before.
+- Panel UI → number fx: `streak count` (4–30, default 14) and `tip roundness` (0–1, default 0.6), added to `panel.json`; no other value changed.
+- Tested: typecheck passes, no console errors, both sliders load from `panel.json`. The tip shape was checked with a canvas port of the shader math at a large size (with the real stretch at 1.76, the forward tail sits behind the ball, so the tips are hard to see on screen). A 1.5-column fade washed the rounding out, so the fade is 0.6 column. Count 7 shows the drips much more clearly than 14. Feel on the iPhone still to judge.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

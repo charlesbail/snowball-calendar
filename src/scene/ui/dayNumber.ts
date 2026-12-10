@@ -17,7 +17,7 @@ import { speed } from '../../state/speed'
  *
  * Rolling smears the number like a cartoon: it stretches from its leading edge (the tail more
  * than the head when `taper` is on), gets thinner (`squash`), and springs back with a wobble
- * when the ball stops. Optional: ragged streaks in the tail, echoes, a smooth blur trail.
+ * when the ball stops. Optional: streaks with rounded drip tips in the tail, echoes, a smooth blur trail.
  *
  * The stretch has two parts: how far the ball is between two days (`roll`, so even a slow drag
  * stretches it: fast rise, hold, fade as the next day settles) plus the scroll speed (`stretch`,
@@ -71,6 +71,13 @@ export const numberFx = {
   /** The tail breaks into ragged vertical streaks. */
   streaks: false,
   streakAmount: 0.7,
+  /** Number of streak columns across the number cell (fewer = wider drips). */
+  streakCount: 14,
+  /**
+   * Drip tips: 0 = flat square ends (the old staircase), 1 = each streak ends in a half-circle,
+   * so its edges pull in by half a column. The last bit of each streak also fades out.
+   */
+  streakRound: 0.6,
   /** Faded copies trailing behind. */
   echoes: false,
   /** Gap between echoes, as a fraction of the stretch. */
@@ -186,6 +193,8 @@ export const numberUniforms = {
   uNumSquash: { value: 0.8 },
   uNumTaper: { value: 1 },
   uNumStreak: { value: 0 },
+  uNumStreakCount: { value: 14 },
+  uNumStreakRound: { value: 0.6 },
   uNumEcho: { value: 0 },
   uNumEchoGap: { value: 0.35 },
   uNumGap: { value: 2 },
@@ -240,6 +249,8 @@ export function updateNumberUniforms() {
   u.uNumSquash.value = fx.squash
   u.uNumTaper.value = fx.taper ? 1 : 0
   u.uNumStreak.value = fx.streaks ? fx.streakAmount : 0
+  u.uNumStreakCount.value = Math.max(Math.round(fx.streakCount), 1)
+  u.uNumStreakRound.value = Math.min(Math.max(fx.streakRound, 0), 1)
   u.uNumEcho.value = fx.echoes ? 1 : 0
   u.uNumEchoGap.value = fx.echoGap
   u.uNumGap.value = Math.max(fx.gap, 1)
@@ -271,6 +282,8 @@ uniform float uNumOpen;
 uniform float uNumSquash;
 uniform float uNumTaper;
 uniform float uNumStreak;
+uniform float uNumStreakCount;
+uniform float uNumStreakRound;
 uniform float uNumEcho;
 uniform float uNumEchoGap;
 uniform float uNumGap;
@@ -297,22 +310,39 @@ float numWhole(vec2 q, float n) {
 
 // One number n, with q relative to its centre (cell units), smeared by the stretch s:
 // taller from its leading edge (top when moving up), the tail more than the head with the taper,
-// thinner with the squash, and ragged in the tail with the streaks.
+// thinner with the squash, and in the tail it breaks into streaks with rounded, soft drip tips.
+// Distance from the leading edge to the bottom of the digits, in cell heights (glyph = 0.85).
+const float NUM_GLYPH_END = 0.925;
 float numSmeared(vec2 q, float n, float s, float squash) {
   float tall = max(1.0 + s, 0.2);
   q.x *= pow(tall, squash);
   float lead = 0.5 * uNumDir;
   float d = (lead - q.y) * uNumDir; // distance behind the leading edge
   float sc = s;
+  float tip = 1.0;
   if (uNumStreak > 0.0 && s > 0.0) {
-    float h = fract(sin(floor(q.x * 14.0) * 91.17 + 3.1) * 43758.5453);
+    float cx = q.x * uNumStreakCount;
+    float h = fract(sin(floor(cx) * 91.17 + 3.1) * 43758.5453);
     sc = s * max(1.0 + uNumStreak * (h - 0.5) * 1.6, 0.0);
+    // Drip tip: across its column the streak's end follows a half-circle (radius half a column),
+    // so its edges end up to half a column shorter than its middle. Grows in with the stretch,
+    // so a resting number is never notched. ~0.8: how far the end moves per unit of stretch.
+    float w = 1.0 / uNumStreakCount;
+    float c = fract(cx) * 2.0 - 1.0;
+    float arc = 1.0 - sqrt(max(1.0 - c * c, 0.0)); // 0 in the middle, 1 at the column edges
+    float grow = min(s / 0.3, 1.0);
+    sc = max(sc - uNumStreakRound * 0.5 * w * arc * grow / 0.8, 0.0);
+    // Soft tip: fade over the last 0.6 column of the streak (never into the digit itself).
+    // Longer fades wash out the round shape.
+    float e = NUM_GLYPH_END;
+    float end = mix((1.0 + sc) * e, e + sc * e * e, uNumTaper);
+    if (end > e + 0.001) tip = 1.0 - smoothstep(max(end - 0.6 * w * grow, e), end, d);
   }
   float even = d / max(1.0 + sc, 0.2);
   // Taper: output distance = ds + sc * ds² (head unstretched, tail 1 + 2sc), inverted for ds.
   float taper = sc > 0.001 ? (sqrt(1.0 + 4.0 * sc * max(d, 0.0)) - 1.0) / (2.0 * sc) : even;
   float ds = d > 0.0 ? mix(even, taper, uNumTaper) : d / tall;
-  return numWhole(vec2(q.x, lead - uNumDir * ds), n);
+  return numWhole(vec2(q.x, lead - uNumDir * ds), n) * tip;
 }
 
 // The strip: number n rolls up and out while n + 1 comes in from below. Number n + k is centred
