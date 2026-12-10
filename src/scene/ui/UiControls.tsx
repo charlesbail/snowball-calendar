@@ -43,10 +43,10 @@ export function UiControls() {
     'number fx': folder(
       {
         fxStyle: { value: f.style, options: { stretch: 'stretch', 'tail only': 'tail' }, label: 'style', hint: 'stretch: the number gets taller. tail only: it keeps its shape and a fading trail grows behind it' },
-        fxRoll: { value: f.roll, min: 0, max: 3, step: 0.01, label: 'roll stretch', hint: 'Stretch from the position between two days, even when dragging slowly' },
-        fxRollRise: { value: f.rollRise, min: 0.01, max: 0.5, step: 0.01, label: 'roll rise', hint: 'Share of the way to the next day over which the roll stretch builds up' },
-        fxRollFall: { value: f.rollFall, min: 0.01, max: 0.5, step: 0.01, label: 'roll fall', hint: 'Share of the way over which it fades as the next day settles' },
-        fxStretch: { value: f.stretch, min: 0, max: 2.5, step: 0.01, label: 'speed stretch', hint: 'Extra stretch from the scroll speed, on top of the roll stretch' },
+        fxRoll: { value: f.roll, min: 0, max: 3, step: 0.01, label: 'stretch', hint: 'How long the number gets during a normal day-to-day roll, even a slow one (1.4 ≈ 1.4× its height longer; 0 = only speed stretches it)' },
+        fxRollRise: { value: f.rollRise, min: 0.01, max: 0.5, step: 0.01, label: 'grow in', hint: 'How quickly the stretch appears when you start rolling: fully stretched after this share of the way (lower = stretches as soon as you touch)' },
+        fxRollFall: { value: f.rollFall, min: 0.01, max: 0.5, step: 0.01, label: 'let go', hint: 'How late the stretch goes away: it shrinks back over this last share of the way (lower = stays stretched until the end, then snaps back)' },
+        fxStretch: { value: f.stretch, min: 0, max: 2.5, step: 0.01, label: 'speed +', hint: 'Extra stretch when rolling fast (flicks, skipping days), added on top' },
         fxMaxStretch: { value: f.maxStretch, min: 0.2, max: 5, step: 0.05, label: 'max stretch', hint: 'Cap on the total (about 2.5 reaches behind the ball)' },
         fxTailOpacity: { value: f.tailOpacity, min: 0, max: 1, step: 0.01, label: 'tail opacity', hint: 'Tail only: opacity where the trail starts' },
         fxResponse: { value: f.response, min: 0.5, max: 15, step: 0.1, label: 'response (days/s)', hint: 'Lower = stronger at a calm swipe' },
