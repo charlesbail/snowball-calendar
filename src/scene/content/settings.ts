@@ -12,7 +12,7 @@ export const defaultContentSettings: ContentSettings = {
   propCount: 7,
   propSize: 0.3,
   spread: 62,
-  alongSpan: 0.42,
+  alongSpan: 0.25,
   giftClear: 0.36,
   giftSize: 1,
   replayToken: 0,

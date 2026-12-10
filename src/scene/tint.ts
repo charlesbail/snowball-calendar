@@ -1,4 +1,4 @@
-import { Material, Mesh, MeshStandardMaterial, type Object3D } from 'three'
+import { Color, Material, Mesh, MeshStandardMaterial, type Object3D } from 'three'
 import { clayUniforms } from './look/clayShader'
 
 /**
@@ -43,10 +43,32 @@ vec3 tintColor(vec3 c) {
  */
 export const itemShade: Uniform<number> = { value: 1 }
 
+/**
+ * Ghost: the other day, at the bottom of the ball (yesterday, with a 155° day angle), turns
+ * see-through and takes a blue tint, like the overlay-blended item under the ball in the
+ * mockup, so the gift on top stays the focus. Per fragment, from its angle to the top of the ball.
+ */
+export const ghostUniforms = {
+  uGhost: { value: 1 },
+  uGhostColor: { value: new Color('#3f6bff') },
+  /** How much of the ghost colour replaces the item colour. */
+  uGhostTint: { value: 0.75 },
+  uGhostOpacity: { value: 0.45 },
+  /** Angles from the top (degrees) where the ghost starts and is full. */
+  uGhostStart: { value: 95 },
+  uGhostEnd: { value: 135 },
+}
+
 const SHADE_GLSL = /* glsl */ `
 uniform vec3 uBottomColor;
 uniform float uBottomAmount;
 uniform float uItemShade;
+uniform float uGhost;
+uniform vec3 uGhostColor;
+uniform float uGhostTint;
+uniform float uGhostOpacity;
+uniform float uGhostStart;
+uniform float uGhostEnd;
 varying vec3 vTintWorld;
 `
 
@@ -58,6 +80,7 @@ export function makeTintedMaterial(source: Material, uniforms: TintUniforms): Me
       uBottomColor: clayUniforms.uBottomColor,
       uBottomAmount: clayUniforms.uBottomAmount,
       uItemShade: itemShade,
+      ...ghostUniforms,
     })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vTintWorld;')
@@ -69,9 +92,15 @@ export function makeTintedMaterial(source: Material, uniforms: TintUniforms): Me
         `#include <map_fragment>
         diffuseColor.rgb = tintColor(diffuseColor.rgb);
         float shadeUp = smoothstep(-0.95, 0.55, normalize(vTintWorld).y);
-        diffuseColor.rgb *= mix(mix(vec3(1.0), uBottomColor, uBottomAmount * uItemShade), vec3(1.0), shadeUp);`,
+        diffuseColor.rgb *= mix(mix(vec3(1.0), uBottomColor, uBottomAmount * uItemShade), vec3(1.0), shadeUp);
+        float ghostAngle = degrees(acos(clamp(normalize(vTintWorld).y, -1.0, 1.0)));
+        float ghost = uGhost * smoothstep(uGhostStart, max(uGhostEnd, uGhostStart + 0.1), ghostAngle);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uGhostColor, ghost * uGhostTint);
+        diffuseColor.a *= mix(1.0, uGhostOpacity, ghost);`,
       )
   }
+  // Transparent so the ghost can fade (opaque items keep alpha 1 and still write depth).
+  mat.transparent = true
   // Every tinted material compiles to the same program; only uniforms differ.
   mat.customProgramCacheKey = () => 'noel-tint'
   return mat

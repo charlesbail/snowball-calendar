@@ -23,6 +23,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 7 | Day number and micro-interactions | `feat/07-ui` | ✅ merged |
 | 7b | Whole-number roll + directional smear | `feat/07b-number-roll` | ✅ merged |
 | 7c | No "00" / "25" past the ends | `fix/07c-no-zero` | ✅ merged |
+| 7d | Two days on the ball + ghost | `feat/07d-two-days` | 👀 in review |
 | 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
@@ -153,6 +154,13 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 ### 2026-12-10: step 7c, no "00" (user feedback)
 - Branch `fix/07c-no-zero`. Pulling past day 1 rolled the number strip towards "00" (and past day 24 towards "25"). The strip now only draws real days (1–24), so "01" rolls down into an empty slot and springs back.
 - Tested at 420×912 at progress −0.6 and 23.6.
+
+### 2026-12-10: step 7d, two days on the ball (user feedback)
+- Branch `feat/07d-two-days`. With 90° between days the ball showed three day slots (top, front, bottom). Now **day angle 155°**: today on top, yesterday hanging under the ball (like the upside-down item in the mockup), tomorrow hidden at the bottom-back, and the slot two days away is up the back, sunk. The seam line (halfway, 77.5°) now crosses the middle of the ball like the mockup's line.
+- New defaults: day angle 155, sink start 150 / end 180 (yesterday rests full size at the bottom and only sinks as it rolls past), drag sensitivity 1 (was 1.4: a day is a bigger turn now), along spread 0.25 (was 0.42: it's a fraction of the day angle, so this keeps the same spread in degrees).
+- **Ghost** (`tint.ts`, panel Content → ghost): items far from the top of the ball (per fragment, from 95° to full at 135°) take a blue tint and turn see-through, so the gift on top stays the focus. All tinted materials are now `transparent` (opaque items keep alpha 1 and still write depth).
+- **Saved-preset update** (`panelHistory.ts`, `MIGRATIONS`): one-time updates of the saved preset when a step changes defaults on purpose. Each runs once per browser (ids in `snowball-calendar:panel-migrations:v1`) and only writes its own keys. `07d-two-days` writes the 5 values above. Checked against a backup of the preset: exactly those 5 keys changed, the other 131 are untouched. Dev: `window.__panel`.
+- Tested at 420×912: day 5 and day 8 show only two days (yesterday as a ghost); a real mouse drag rolls cleanly; gift tap still opens (the test's opened mark was removed again).
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

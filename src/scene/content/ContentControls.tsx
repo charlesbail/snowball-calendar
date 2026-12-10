@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { button, folder, useControls } from 'leva'
 import { resetOpened } from '../../state/opened'
-import { giftLift, giftSat, propTint } from '../tint'
+import { ghostUniforms, giftLift, giftSat, propTint } from '../tint'
 import { ContentSettingsContext, defaultContentSettings as D } from './settings'
 
 /** Debug panel for what's on each day, and the provider that hands the values to the scene. */
@@ -25,6 +25,17 @@ export function ContentControls({ children }: { children: ReactNode }) {
       giftSat: { value: giftSat.value, min: 0, max: 2, step: 0.01, label: 'gift saturation' },
       giftWhite: { value: giftLift.value, min: 0, max: 1, step: 0.01, label: 'gift white' },
     }),
+    ghost: folder(
+      {
+        ghostOn: { value: true, label: 'ghost', hint: 'The other day, at the bottom of the ball, turns see-through and blue' },
+        ghostColor: { value: '#' + ghostUniforms.uGhostColor.value.getHexString(), label: 'colour' },
+        ghostTint: { value: ghostUniforms.uGhostTint.value, min: 0, max: 1, step: 0.01, label: 'tint' },
+        ghostOpacity: { value: ghostUniforms.uGhostOpacity.value, min: 0, max: 1, step: 0.01, label: 'opacity' },
+        ghostStart: { value: ghostUniforms.uGhostStart.value, min: 0, max: 180, step: 1, label: 'from °', hint: 'Angle from the top where the ghost starts' },
+        ghostEnd: { value: ghostUniforms.uGhostEnd.value, min: 0, max: 180, step: 1, label: 'full at °' },
+      },
+      { collapsed: true },
+    ),
     reveal: folder({
       'replay reveal': button(() => setReplayToken((t) => t + 1)),
       'reset opened': button(() => resetOpened()),
@@ -38,6 +49,16 @@ export function ContentControls({ children }: { children: ReactNode }) {
     giftSat.value = v.giftSat
     giftLift.value = v.giftWhite
   }, [v.propWhite, v.propSat, v.giftSat, v.giftWhite])
+
+  useEffect(() => {
+    const g = ghostUniforms
+    g.uGhost.value = v.ghostOn ? 1 : 0
+    g.uGhostColor.value.set(v.ghostColor)
+    g.uGhostTint.value = v.ghostTint
+    g.uGhostOpacity.value = v.ghostOpacity
+    g.uGhostStart.value = v.ghostStart
+    g.uGhostEnd.value = v.ghostEnd
+  }, [v.ghostOn, v.ghostColor, v.ghostTint, v.ghostOpacity, v.ghostStart, v.ghostEnd])
 
   const settings = {
     seed: v.seed,

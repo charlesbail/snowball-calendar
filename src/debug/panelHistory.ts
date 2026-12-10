@@ -42,6 +42,46 @@ const emit = () => {
   listeners.forEach((l) => l())
 }
 
+/**
+ * One-time updates of the saved preset, for when a step changes defaults on purpose.
+ * Each runs once per browser (its id is remembered) and only writes its own keys:
+ * every other saved value stays as it was.
+ */
+const MIGRATIONS_KEY = 'snowball-calendar:panel-migrations:v1'
+const MIGRATIONS: { id: string; values: Values }[] = [
+  {
+    // Step 7d: two days on the ball (today on top, yesterday under it as a ghost).
+    id: '07d-two-days',
+    values: {
+      'Roll.layout.dayAngle': 155,
+      'Roll.layout.sinkStart': 150,
+      'Roll.layout.sinkEnd': 180,
+      'Roll.feel.sensitivity': 1,
+      'Content.layout.alongSpan': 0.25,
+    },
+  },
+]
+
+function migrateSaved() {
+  try {
+    const done = new Set<string>(JSON.parse(localStorage.getItem(MIGRATIONS_KEY) ?? '[]'))
+    const pending = MIGRATIONS.filter((m) => !done.has(m.id))
+    if (!pending.length) return
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const saved = JSON.parse(raw) as Values
+      for (const m of pending) Object.assign(saved, m.values)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved))
+    }
+    // Also marked when there's no preset yet: the new code defaults already apply then.
+    pending.forEach((m) => done.add(m.id))
+    localStorage.setItem(MIGRATIONS_KEY, JSON.stringify([...done]))
+  } catch {
+    // A broken preset is left alone.
+  }
+}
+migrateSaved()
+
 function readSaved(): Values | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -169,6 +209,8 @@ export const panelHistory = {
   },
   getSnapshot: () => snapshot,
 }
+
+if (import.meta.env.DEV) (window as unknown as { __panel: typeof panelHistory }).__panel = panelHistory
 
 // Start from whatever is already in the panel (controls may exist before this module loads,
 // e.g. after a hot reload), so the very first edit can be undone.

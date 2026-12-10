@@ -16,6 +16,7 @@ An interactive advent calendar shaped as an endlessly rolling snowball. Its main
 - A snowball sits in the lower half of the screen (the mockup framing). The **gift of the day** stands on top, and a big **day number** sits behind it.
 - Dragging or scrolling **rolls the sphere forward or backward only**, never sideways. Free drag with momentum, then a spring snap to the nearest day.
 - **Treadmill layout**: only the previous, current and next days exist on the sphere. A day that rolls behind is rebuilt as the next one, so the sphere feels infinite.
+- **Two days visible**: days are 155° apart, so today stands on top and yesterday hangs under the ball as a see-through blue ghost; tomorrow waits hidden at the back.
 - Days **1–24**, all open (no date lock). The page always starts on **day 1**. Day 24 plays a **finale**.
 - **Tapping the gift** opens it in 3D: a glowing star rises out with the day's text (placeholder content in a typed data file).
 

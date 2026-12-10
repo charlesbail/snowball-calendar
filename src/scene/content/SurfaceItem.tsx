@@ -8,8 +8,8 @@ import { moundGeometry } from './moundGeometry'
 
 /** Angle from the top (degrees) where an item starts sinking, and where it is gone. */
 export const sinkSettings = {
-  start: 20,
-  end: 132,
+  start: 150,
+  end: 180,
   /** How far it sinks below the surface (world units) when gone. */
   depth: 0.55,
   /** Snow mound that rises around an item while it sinks, hiding the cut into the ball. */

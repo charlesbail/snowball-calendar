@@ -16,11 +16,11 @@ export const progress = motionValue(0)
 /** Tunables, written by the debug panel (RollControls) and read by the input code. */
 export const rollSettings = {
   /** Degrees of sphere rotation between two days. */
-  dayAngle: 90,
+  dayAngle: 155,
   /** Extra rotation of the whole ball (degrees): >0 tips the current day towards the camera. */
   offset: 0,
   /** Days travelled when dragging the full screen height. */
-  sensitivity: 1.4,
+  sensitivity: 1,
   /** true: swipe up = next day (like scrolling a feed). */
   swipeUpIsNext: true,
   /** Seconds of velocity projected forward when you let go (fling distance). */
