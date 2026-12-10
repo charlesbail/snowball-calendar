@@ -9,9 +9,10 @@ import { speed, speedSettings } from '../../state/speed'
  * and the ball, gift and props cover it, like the mockup. The digits 0–9 are painted once
  * with Rubik 800 into a canvas atlas; the shader reads two digits from it.
  *
- * Odometer: each digit has a continuous position (units = day mod 10, tens rolls only while
- * the units go 9 → 0), so the digits roll with the finger and the spring, in the scroll direction.
- * Fast scrolling stretches and blurs the number (see state/speed.ts).
+ * Roll: the whole number is one strip ("01" rolls up and out while "02" comes in from below),
+ * so both digits always move together, scrubbed with the finger and the spring.
+ * Fast scrolling stretches the number from its leading edge and smears a blur trail behind it
+ * (see state/speed.ts).
  */
 
 export const numberSettings = {
@@ -31,6 +32,8 @@ export const numberSettings = {
   /** "01" (mockup) or "1". */
   pad: true,
 }
+
+if (import.meta.env.DEV) (window as unknown as { __number: typeof numberSettings }).__number = numberSettings
 
 const FONT_PX = 256
 const FONT = `800 ${FONT_PX}px Rubik`
@@ -111,12 +114,14 @@ export const numberUniforms = {
   uNumCellH: { value: 0.2 },
   /** x: cell aspect (w / h), y: digit pitch in cell heights. */
   uNumCell: { value: new Vector2(0.7, 0.7) },
-  /** Odometer positions: x tens, y units. */
-  uNumRoll: { value: new Vector2(0, 1) },
-  /** Tens digit visibility (0 when not padded and below 10) — the units slide to the centre. */
-  uNumTens: { value: 1 },
+  /** Continuous day number: 1 at day 1, 1.5 halfway to day 2 … */
+  uNumValue: { value: 1 },
+  /** 1: "01", 0: "1" (numbers below 10 drop the tens digit and centre the units). */
+  uNumPad: { value: 1 },
   uNumStretch: { value: 0 },
   uNumBlur: { value: 0 },
+  /** Roll direction: 1 = numbers move up (later days), -1 = down. Sets the leading edge. */
+  uNumDir: { value: 1 },
 }
 
 /** Called every frame by the background. */
@@ -131,15 +136,13 @@ export function updateNumberUniforms() {
   u.uNumCellH.value = s.height / atlas.glyph
   u.uNumCell.value.set(atlas.aspect, atlas.advance + s.spacing * atlas.em)
 
-  // Day number, continuous: 1 at day 1, 1.5 halfway to day 2 …
-  const v = Math.max(0, progress.get() + 1)
-  const units = v % 10
-  const tens = Math.floor(v / 10) + Math.max(0, units - 9)
-  u.uNumRoll.value.set(tens, units)
-  u.uNumTens.value = s.pad ? 1 : Math.min(1, tens)
+  u.uNumValue.value = Math.max(0, progress.get() + 1)
+  u.uNumPad.value = s.pad ? 1 : 0
 
   u.uNumStretch.value = speedSettings.stretch * speed.norm
   u.uNumBlur.value = speedSettings.blur * speed.norm
+  // Keep the last direction when stopped (the effects are 0 then anyway).
+  if (speed.v !== 0) u.uNumDir.value = speed.v > 0 ? 1 : -1
 }
 
 /** GLSL: uniforms and `vec3 applyDayNumber(vec3 linearColor, vec2 uv, vec2 res)`. */
@@ -151,10 +154,11 @@ uniform float uNumOpacity;
 uniform vec2 uNumCenter;
 uniform float uNumCellH;
 uniform vec2 uNumCell;
-uniform vec2 uNumRoll;
-uniform float uNumTens;
+uniform float uNumValue;
+uniform float uNumPad;
 uniform float uNumStretch;
 uniform float uNumBlur;
+uniform float uNumDir;
 
 // Coverage of digit d at q (cell units, centred, y up).
 float numCell(vec2 q, float d) {
@@ -163,22 +167,22 @@ float numCell(vec2 q, float d) {
   return texture2D(uDigits, uv).a;
 }
 
-// One odometer wheel at position pos: the digit rolls up, the next one comes from below.
-float numWheel(vec2 q, float pos) {
-  float d0 = mod(floor(pos), 10.0);
-  float f = fract(pos);
-  float a = numCell(vec2(q.x, q.y - f), d0) + numCell(vec2(q.x, q.y - f + 1.0), mod(d0 + 1.0, 10.0));
-  // Soft window, like the slot of an odometer.
-  return a * (1.0 - smoothstep(0.44, 0.58, abs(q.y)));
+// The whole number n (two digits, or one centred digit below 10 without padding).
+float numWhole(vec2 q, float n) {
+  float tensOn = (uNumPad > 0.5 || n >= 10.0) ? 1.0 : 0.0;
+  float shift = uNumCell.y * 0.5 * tensOn;
+  float tens = numCell(q + vec2(shift, 0.0), floor(n / 10.0)) * tensOn;
+  float units = numCell(q - vec2(shift, 0.0), mod(n, 10.0));
+  return max(tens, units);
 }
 
+// The strip: number n rolls up and out while n + 1 comes in from below.
 float numCoverage(vec2 q) {
-  float pitch = uNumCell.y;
-  // Without padding, the units slide to the centre as the tens digit fades out.
-  float shift = pitch * 0.5 * uNumTens;
-  float tens = numWheel(q + vec2(shift, 0.0), uNumRoll.x) * uNumTens;
-  float units = numWheel(q - vec2(shift, 0.0), uNumRoll.y);
-  return max(tens, units);
+  float n = floor(uNumValue);
+  float f = uNumValue - n;
+  float a = numWhole(vec2(q.x, q.y - f), n) + numWhole(vec2(q.x, q.y - f + 1.0), n + 1.0);
+  // Soft window, like the slot of an odometer.
+  return a * (1.0 - smoothstep(0.44, 0.58, abs(q.y)));
 }
 
 vec3 numToSRGB(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
@@ -188,16 +192,24 @@ vec3 applyDayNumber(vec3 col, vec2 uv, vec2 res) {
   if (uNumOn < 0.5) return col;
   float cellPx = uNumCellH * res.y;
   vec2 q = (uv - uNumCenter) * res / cellPx;
-  if (abs(q.x) > 2.0 || abs(q.y) > 1.5) return col;
-  // Speed: taller, and blurred along the roll.
-  q.y /= 1.0 + uNumStretch;
+  if (abs(q.x) > 2.0 || abs(q.y) > 3.5) return col;
+  // Speed: stretch from the leading edge (top when the numbers move up), so the number grows
+  // backwards, against the motion.
+  float lead = 0.5 * uNumDir;
+  q.y = lead + (q.y - lead) / (1.0 + uNumStretch);
   float a = 0.0;
   if (uNumBlur > 0.001) {
-    for (int i = 0; i < 9; i++) {
-      float t = float(i) / 8.0 - 0.5;
-      a += numCoverage(q + vec2(0.0, t * uNumBlur)) * (1.0 - abs(t));
+    // One-sided blur: a trail behind the motion that fades out (sample towards the leading side).
+    // A little noise on the sample positions turns the ghost steps into a smooth trail.
+    float jitter = fract(sin(dot(uv * res, vec2(12.9898, 78.233))) * 43758.5453);
+    float wsum = 0.0;
+    for (int i = 0; i < 16; i++) {
+      float t = (float(i) + jitter) / 16.0;
+      float w = 1.0 - 0.85 * t;
+      a += numCoverage(q + vec2(0.0, uNumDir * t * uNumBlur)) * w;
+      wsum += w;
     }
-    a /= 6.5; // sum of the tent weights
+    a /= wsum;
   } else {
     a = numCoverage(q);
   }

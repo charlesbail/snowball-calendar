@@ -21,6 +21,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 6b | Tuning: sink defaults, roll offset, panel save/undo | `feat/06b-tuning` | ✅ merged |
 | 6c | Snow mounds + item shading | `feat/06c-mounds` | ✅ merged |
 | 7 | Day number and micro-interactions | `feat/07-ui` | ✅ merged |
+| 7b | Whole-number roll + directional smear | `feat/07b-number-roll` | 👀 in review |
 | 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
@@ -136,6 +137,15 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - Tested at 420×912 with real mouse input: drag flings to day 4 and the number rolls to "04"; halfway positions and 09 → 10 roll correctly; panel folder, `pad 01` checkbox and toolbar undo work with real clicks; gift tap still opens. No localStorage panel preset was written (nothing pressed Save).
 - **Testing gotcha:** the in-app browser pane renders only 2–3 frames per second, so the speed effects and powder can't be judged there at their real feel (powder was checked with a 25× rate). Tune them on the iPhone (`npm run dev:lan`).
 - Known, not from this step: React "synchronously unmount a root" errors in dev come from drei `<Html>` (gift label) under StrictMode.
+
+### 2026-12-10: step 7b, whole-number roll and directional smear (user feedback)
+- Branch `feat/07b-number-roll`. Problem: only the units digit rolled between days, so half the number stood still and the stretch/blur had little impact.
+- **Whole-number strip** (`ui/dayNumber.ts`): the number is one strip. "01" rolls up and out while "02" comes in from below, both digits together (replaces the per-digit odometer). Shader uniform `uNumValue` = progress + 1. Without padding, numbers below 10 are one centred digit, so 9 → 10 rolls a centred "9" out and "10" in.
+- **Directional smear**: the stretch grows from the leading edge (top when the numbers move up), and the blur is one-sided: a trail behind the motion that fades out (16 samples with per-pixel jitter, so no ghost steps). Direction = sign of the smoothed speed (`uNumDir`, kept when stopped).
+- Stronger defaults: number stretch 0.6 (was 0.45), number blur 0.3 (was 0.12, now the trail length). Saved presets keep their own values for these two (press reset or set them by hand to see the new defaults).
+- Dev: `window.__number` = numberSettings.
+- Tested at 420×912: halfway positions show both digits moving; forward full speed = sharp top edge with a smooth trail below; unpadded 9 → 10.
+- **Testing gotcha:** jumping progress from a script counts as a huge speed spike, so the number smears fully for a moment. Wait for it to settle before judging a still position.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

@@ -31,12 +31,12 @@ An interactive advent calendar shaped as an endlessly rolling snowball. Its main
 - **Day border**: a thin glowing line between days.
 - **Background**: several radial gradients with a halo feel that shift and loop from cobalt to dark blue as you scroll.
 - **Effects**: bloom and soft glow on edges, fresnel rim/atmosphere, falling snow and sparkles, fisheye, tilt-shift/depth of field.
-- **Day number**: Rubik ExtraBold (800), zero-padded ("02"), overlay blend over the background, behind the ball. Odometer roll in the scroll direction, scrubbed with the scroll.
+- **Day number**: Rubik ExtraBold (800), zero-padded ("02"), overlay blend over the background, behind the ball. Rolls in the scroll direction as one strip (both digits move together), scrubbed with the scroll.
 - **Lighting**: start from the Noël collection rig (ACES tone mapping, RoomEnvironment at 0.45, key, fill and rim lights).
 
 ## Interactions
 - Main: drag, momentum, snap.
-- Scroll-speed feedback: when scrolling fast, props (and less so the gift) lean back and wobble upright after; the number stretches and blurs.
+- Scroll-speed feedback: when scrolling fast, props (and less so the gift) lean back and wobble upright after; the number stretches from its leading edge and leaves a blur trail behind it.
 - Snow tracks: a powder trail, puffs of snow kicked off the ball when it rolls fast (nothing drawn on the surface).
 - Gift tap: 3D reveal.
 

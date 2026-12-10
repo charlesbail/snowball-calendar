@@ -18,10 +18,10 @@ export const speedSettings = {
   /** Lean spring: stiffness and damping (low damping = more wobble when the ball stops). */
   leanStiffness: 120,
   leanDamping: 9,
-  /** Extra height of the day number at full speed (0.6 = 60 % taller). */
-  stretch: 0.45,
-  /** Vertical blur of the day number at full speed, in digit heights. */
-  blur: 0.12,
+  /** Extra height of the day number at full speed (0.6 = 60 % taller), grown from its leading edge. */
+  stretch: 0.6,
+  /** Length of the blur trail behind the day number at full speed, in digit heights. */
+  blur: 0.3,
 }
 
 export const speed = {
