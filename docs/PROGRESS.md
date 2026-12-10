@@ -31,6 +31,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 10 | Speed feel: snow streaks, camera pull back, edge blur | `feat/10-speed-feel` | ✅ merged |
 | 11 | Number streaks with rounded drip tips | `feat/11-round-streaks` | ✅ merged |
 | 12 | Gift squash and stretch | `feat/12-gift-squash` | 🔄 in review |
+| 13 | Gift bend + arrival stretch | `feat/13-gift-bend` (from step 12) | 🅿️ parked (too subtle) |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
 Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look and effects come next, in rounds.
@@ -260,6 +261,13 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - **`Gift.tsx`**: a new `squashRef` group between the variant scale and the reveal's `giftRef`, so the reveal animation and the lean both still work on top. Each frame a spring on the height change `x`: target = −`giftSquash` × `speed.norm` (pressed down while rolling); when the speed drops, the spring is kicked upwards by `giftJolt` × drop × √stiffness (so `giftJolt` ≈ the extra height after a full-speed stop); then stiffness/damping, clamped to −45 %…+60 %. Height = 1 + x, width = height^(−0.5 × `giftBulge`) (1 keeps the volume). Scales from the base, so it stays on the snow. Each day's gift has a 0.9–1.1 stiffness factor so neighbours don't wobble in step. Speeding up gets no kick (it made the squash dip too deep).
 - **Settings** in `speedSettings` (`state/speed.ts`), panel UI → gift squash: squash 0.12, jolt 0.25, bulge 1, stiffness 160, damping 6. Added to `panel.json`; no other value changed.
 - Tested in the browser on the live gift objects: a 4-day skip squashes to 0.83 height (1.10 width, volume 1.000), pops up to 1.12 when the ball stops, one more small bounce, back to 1.000; a one-day roll 0.94 → 1.04. First pass (jolt 0.1, damping 7, kick both ways) only popped to 1.03 after a stop, too subtle. Typecheck passes, no new console errors. Feel on the iPhone still to judge.
+
+- Squash 0.17 carried over from the user's later panel save (made while on step 13's branch).
+
+### 2026-12-10: step 13 parked, gift bend + arrival stretch
+- Tried on `feat/13-gift-bend` (cut from this branch; full notes in that branch's PROGRESS.md): a shader bend with the top trailing behind the roll (speed-driven, then an arrival pose: the incoming gift bent and straightening on its way), then the arriving gift coming in stretched tall and popping into shape. The user found it all "too subtle": the ball's curve tilts the arriving gift away, the roll runs along the camera's view, and the gift only shows over the ball in the last ~40° before its place.
+- Kept on that branch to revisit (`eeaedbd` speed bend, `c681aee` arrival bend, `8706e01` arrival stretch); not merged. Back on step 12 (squash only).
+- Also on that branch, worth porting if the squash comes back to the table: the squash jolt kicked on frame-to-frame speed jitter (tiny slow-downs), slightly weakening the squash; step 13 smooths the speed used for the kick.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.
