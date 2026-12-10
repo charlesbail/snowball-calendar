@@ -29,7 +29,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 8 | Settings saved to files + presets | `feat/08-settings-files` | ✅ merged |
 | 9 | Number stretches on slow rolls too | `feat/09-roll-stretch` | ✅ merged |
 | 10 | Speed feel: snow streaks, camera pull back, edge blur | `feat/10-speed-feel` | ✅ merged |
-| 11 | Number streaks with rounded drip tips | `feat/11-round-streaks` | 🔍 to review |
+| 11 | Number streaks with rounded drip tips | `feat/11-round-streaks` | ✅ merged |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
 Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look and effects come next, in rounds.
@@ -252,6 +252,7 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - **Shader** (`dayNumber.ts`, `numSmeared`): inside each column the stretch drops along a half-circle towards the column edges, so the streak's end is a half-circle of radius half a column, scaled by `tip roundness` (0 = the old flat steps, 1 = full half-circles). The pull-in grows with the stretch (full from stretch 0.3), so a resting number is never notched. The last 0.6 column of each streak fades out, only in the tail (never inside the digit). At count 14 the column hash is unchanged, so the pattern is the same as before.
 - Panel UI → number fx: `streak count` (4–30, default 14) and `tip roundness` (0–1, default 0.6), added to `panel.json`; no other value changed.
 - Tested: typecheck passes, no console errors, both sliders load from `panel.json`. The tip shape was checked with a canvas port of the shader math at a large size (with the real stretch at 1.76, the forward tail sits behind the ball, so the tips are hard to see on screen). A 1.5-column fade washed the rounding out, so the fade is 0.6 column. Count 7 shows the drips much more clearly than 14. Feel on the iPhone still to judge.
+- The user saved streak count 10. Merged into `main` (fast-forward) and the branch deleted, on the user's request. Not pushed.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.
