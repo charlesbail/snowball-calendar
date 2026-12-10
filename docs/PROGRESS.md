@@ -22,7 +22,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 6c | Snow mounds + item shading | `feat/06c-mounds` | ✅ merged |
 | 7 | Day number and micro-interactions | `feat/07-ui` | ✅ merged |
 | 7b | Whole-number roll + directional smear | `feat/07b-number-roll` | ✅ merged |
-| 7c | No "00" / "25" past the ends | `fix/07c-no-zero` | 👀 in review |
+| 7c | No "00" / "25" past the ends | `fix/07c-no-zero` | ✅ merged |
 | 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
