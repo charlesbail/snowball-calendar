@@ -36,8 +36,9 @@ An interactive advent calendar shaped as an endlessly rolling snowball. Its main
 - **Lighting**: start from the Noël collection rig (ACES tone mapping, RoomEnvironment at 0.45, key, fill and rim lights).
 
 ## Interactions
-- Main: drag, momentum, snap.
+- Main: drag, momentum, snap. Keyboard: each Arrow Down / Arrow Up press jumps one day forward / back (same direction as the wheel); quick presses add up.
 - Scroll-speed feedback: when scrolling fast, props (and less so the gift) lean back and wobble upright after; the day number smears like a cartoon even at a calm swipe (taller from its leading edge, the tail more than the head, thinner), and springs back with a quick squash when the ball stops. Optional streaks, echoes and blur in the panel. The number has no cut above it: the outgoing number flies up and fades at the top of the screen.
+- Speed feel (the whole scene reacts to the roll): the falling snow stretches into vertical streaks (near and fast flakes the most), the camera backs off and the lens widens a little (ball about 13 % smaller at full speed) and springs back in with a small overshoot when the ball stops, and the top and bottom of the screen smear along the roll with a light red/blue fringe at high speed. Any roll between two days gets a 25 % floor and the speed adds on top (capped at full), so a slow drag shows a little and every bit of extra speed shows more; skipping days gives the full effect. Panel: one master amount plus an on/off per effect.
 - Snow tracks: a powder trail, puffs of snow kicked off the ball when it rolls fast (nothing drawn on the surface).
 - Gift tap: 3D reveal.
 
