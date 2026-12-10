@@ -1,5 +1,5 @@
-import { useMemo, type ReactElement } from 'react'
-import { useControls, folder } from 'leva'
+import { useEffect, useMemo, type ReactElement } from 'react'
+import { useControls, folder, monitor } from 'leva'
 import { Vector2 } from 'three'
 import {
   Bloom,
@@ -12,6 +12,8 @@ import {
 import { ToneMappingMode } from 'postprocessing'
 import { GradientBackground } from './GradientBackground'
 import { Snow } from './Snow'
+import { SpeedFx } from './SpeedFx'
+import { speedFeel, speedFeelSettings, speedFeelTuning } from '../../state/speedFeel'
 
 /** Background, snow and post-processing, each with its own switch in the debug panel. */
 export function Look() {
@@ -71,6 +73,32 @@ export function Look() {
     ),
   })
 
+  const feel = useControls('Look', {
+    'speed feel': folder(
+      {
+        feel: monitor(() => speedFeel.drive, { graph: true, interval: 30 }),
+        feelAmount: { value: speedFeelSettings.amount, min: 0, max: 2, step: 0.01, label: 'amount', hint: 'Scales every speed-feel effect (0 = off, 1 = default, 2 = double)' },
+        feelStreaks: { value: speedFeelSettings.streaks, label: 'snow streaks', hint: 'Flakes stretch into streaks while rolling' },
+        feelStreakLength: { value: speedFeelTuning.streakLength, min: 0, max: 13, step: 0.1, label: 'streak length', hint: 'How long the flakes stretch at full speed, in flake sizes (before amount; slow rolls get a share of it)' },
+        feelCamera: { value: speedFeelSettings.camera, label: 'camera pull back', hint: 'The camera backs off and the lens widens a little while rolling, then springs back' },
+        feelEdgeBlur: { value: speedFeelSettings.edgeBlur, label: 'edge blur', hint: 'Top and bottom of the screen smear along the roll (needs post-fx)' },
+        feelFringe: { value: speedFeelSettings.fringe, label: 'colour fringe', hint: 'Red/blue split at the edges at high speed (needs post-fx)' },
+      },
+      { collapsed: true },
+    ),
+  })
+
+  useEffect(() => {
+    speedFeelTuning.streakLength = feel.feelStreakLength
+    Object.assign(speedFeelSettings, {
+      amount: feel.feelAmount,
+      streaks: feel.feelStreaks,
+      camera: feel.feelCamera,
+      edgeBlur: feel.feelEdgeBlur,
+      fringe: feel.feelFringe,
+    })
+  }, [feel.feelAmount, feel.feelStreaks, feel.feelStreakLength, feel.feelCamera, feel.feelEdgeBlur, feel.feelFringe])
+
   const bgSettings = useMemo(
     () => ({
       cobalt: bg.cobalt,
@@ -115,6 +143,7 @@ export function Look() {
         end={[0.5, fx.tiltEnd]}
       />,
     )
+  if (feel.feelEdgeBlur || feel.feelFringe) effects.push(<SpeedFx key="speed" />)
   if (fx.vignette) effects.push(<Vignette key="vignette" darkness={fx.vignetteDarkness} offset={0.35} />)
   // The composer renders in linear HDR, so the renderer's ACES tone mapping must be redone here, last.
   effects.push(<ToneMapping key="tonemap" mode={ToneMappingMode.ACES_FILMIC} />)

@@ -2,13 +2,17 @@ import { useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { folder, monitor, useControls } from 'leva'
 import { speed, speedSettings, updateSpeed } from '../../state/speed'
+import { updateSpeedFeel } from '../../state/speedFeel'
 import { numberFx, numberSettings } from './dayNumber'
 import { powderSettings } from './PowderTrail'
 
 /** Debug panel → UI: day number, scroll-speed feedback, number smear, powder trail. Also updates the shared speed. */
 export function UiControls() {
   // Runs before the other frame callbacks, so every reader sees this frame's speed.
-  useFrame((_, delta) => updateSpeed(delta), -1)
+  useFrame((_, delta) => {
+    updateSpeed(delta)
+    updateSpeedFeel(delta)
+  }, -1)
 
   const n = numberSettings
   const s = speedSettings
