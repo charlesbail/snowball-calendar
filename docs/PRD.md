@@ -45,7 +45,9 @@ An interactive advent calendar shaped as an endlessly rolling snowball. Its main
 - **Scene & feel**: radius, noise, spring stiffness and damping, snap, drag sensitivity, camera.
 - **Look & post-fx**: material preset, colours, lights, bloom, fisheye, tilt-shift, rim, snow, background.
 - **Content & layout**: jump to a day, reshuffle the seed, prop count and scale, gift colourway, replay the reveal and finale.
-- **Presets**: save and load named presets, copy all settings as JSON.
+- **Settings in files**: Save (button or Ctrl/Cmd+S) writes every panel value to `src/settings/panel.json` in the repo through the dev server, so tuning is versioned in git and loaded as the app's defaults on every device. No browser copy. Reset goes back to the last save. A toast confirms each save, and a dot shows unsaved changes.
+- **Presets**: "Save as…" writes named presets to `src/settings/presets/<name>.json`, and a dropdown loads them.
+- **Deployed site**: the panel is hidden behind a small debug button in the top right, and Save becomes "Copy JSON" (nothing can write files there).
 
 ## Persistence
 - Opened gifts are saved in localStorage, with a reset button in the debug panel.

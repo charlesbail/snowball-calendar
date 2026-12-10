@@ -26,7 +26,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 7d | Two days on the ball + ghost | `feat/07d-two-days` | ✅ merged |
 | 7e | One ghost, one line | `fix/07e-one-ghost` | ✅ merged |
 | 7f | Number smear, open window | `feat/07f-number-smear` | ✅ merged |
-| 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
+| 8 | Settings saved to files + presets | `feat/08-settings-files` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
 Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look and effects come next, in rounds.
@@ -185,6 +185,17 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - **Springy settle**: the stretch follows a spring (stiffness 180, damping 11), so it overshoots into a quick squash when the ball stops. Measured on a real drag: up to +0.36, down to -0.06, then rest.
 - The number's stretch and blur moved out of `speedSettings` / "speed fx". The new controls have new panel paths, so no saved-preset update was needed (the old keys are unused).
 - Tested at 420×912: clean at rest (no neighbour above); frozen mid-roll, the outgoing number fades at the top and the next one rises from the bottom edge; all four styles render; real drag; no console errors.
+
+### 2026-12-10: step 8 re-planned, settings saved to files (user decision)
+- The user expected Save to write a file in the repo, and was surprised it only went to the browser's localStorage (nothing in git, nothing on the iPhone). Decisions for step 8:
+  - **Save writes a file**: a small Vite dev-server endpoint lets Save (button and Ctrl/Cmd+S) write every panel value to `src/settings/panel.json`, sorted, one value per line, so `git diff` is readable. The app loads it as its defaults. It also works from the iPhone on `npm run dev:lan`.
+  - **The file is the only source**: no localStorage copy. First copy the current browser preset into `panel.json`: export it with `__panel.toJSON()` in the in-app browser, 158 values including pad 01 off. Then remove the localStorage preset and the one-time `MIGRATIONS` mechanism in `src/debug/panelHistory.ts`. Unsaved edits are lost on reload; undo/redo still work in a session.
+  - **Reset** goes back to the last save (undoable); it never erases anything on disk.
+  - **Feedback**: a toast ("Saved to src/settings/panel.json", or the error) and a dot on Save while there are unsaved changes.
+  - **Named presets**: "Save as…" writes `src/settings/presets/<name>.json`; a dropdown loads one into the panel, then Save makes it the main settings.
+  - **Deployed site** (no dev server): the panel is hidden, and a small debug button in the top right opens it. Save becomes "Copy JSON". In dev the panel stays as today.
+  - **No auto-commit**: a save shows up as a change in git; the user decides.
+  - **Deliberate default changes** in later steps are made by editing `panel.json` directly, in the same diff as the code.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.
