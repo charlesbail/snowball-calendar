@@ -26,7 +26,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 7d | Two days on the ball + ghost | `feat/07d-two-days` | ✅ merged |
 | 7e | One ghost, one line | `fix/07e-one-ghost` | ✅ merged |
 | 7f | Number smear, open window | `feat/07f-number-smear` | ✅ merged |
-| 8 | Settings saved to files + presets | `feat/08-settings-files` | ⏳ next |
+| 8 | Settings saved to files + presets | `feat/08-settings-files` | 🔍 in review |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
 Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look and effects come next, in rounds.
@@ -196,6 +196,30 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
   - **Deployed site** (no dev server): the panel is hidden, and a small debug button in the top right opens it. Save becomes "Copy JSON". In dev the panel stays as today.
   - **No auto-commit**: a save shows up as a change in git; the user decides.
   - **Deliberate default changes** in later steps are made by editing `panel.json` directly, in the same diff as the code.
+
+### 2026-12-10: step 8, settings saved to files
+- Branch `feat/08-settings-files`.
+- **Files**: `src/settings/panel.json` (the app's settings, 156 values) and `src/settings/presets/<name>.json`. Format: sorted keys, one value per line, numbers rounded to 12 digits (slider float noise like `0.08999999999999997` is gone), so `git diff` shows exactly the values that changed. The formatter is `src/debug/formatSettings.ts`, shared by the server and "Copy JSON".
+- **Seeded** from `.refs/panel-preset-2026-12-10.json`, without the stale `UI.speed fx.stretch` / `UI.speed fx.blur`. Every current control is in the file and every value matches the preset (checked by script).
+- **Vite plugin** `vite/settingsPlugin.ts`:
+  - `virtual:panel-settings` exports `panel`, `presets` and `canWrite` (true on the dev server). The build bundles the files, so the deployed site uses the same settings.
+  - `POST /__settings/save` `{values, name?, overwrite?}` writes `panel.json`, or a preset when `name` is given (slugged: "Cosy night" → `cosy-night`). Checks: JSON content type only, 512 KB max, values must be scalars or small objects, paths fixed to `src/settings/`. A taken preset name answers `{exists: true}` and writes nothing. Written atomically (temp file + rename).
+  - Works from the iPhone on `npm run dev:lan` (same origin, relative URL).
+  - Our own writes don't reload the page. Editing a settings file by hand reloads it (checked: a hand edit of `propCount` reloaded and applied).
+- **`panelHistory.ts`**: no localStorage and no `MIGRATIONS` any more. Controls take their value from `panel.json` as they mount.
+  - **Save** (button, Ctrl/Cmd+S) writes every value; the toast says "Saved to src/settings/panel.json" or "Not saved: <error>". Ctrl/Cmd+S now also works while a panel field has focus (it blurs the field first so Leva commits a typed value).
+  - **Dot on Save** (yellow) = the panel differs from the file. Save as… doesn't clear it (the main settings are still unsaved).
+  - **Reset ⟲** = back to the last save, no confirm, undoable, disabled when nothing changed.
+  - **Presets**, second header row: a dropdown loads one (undoable, toast "Save to keep it"); "Save as…" opens an inline name field (Enter saves, Esc cancels). A taken name asks "Replace …?" inline. No `prompt()`/`confirm()`, so it works the same on the iPhone.
+  - Save drops keys no control uses any more (user's choice).
+- **Deployed site** (`canWrite` false): the panel is hidden; a small "debug" button in the top right opens it; the header shows **Copy JSON** (same format as the file, paste it into `panel.json`), no Save as…, and ✕ hides the panel again.
+- **Fixed (old bug)**: editing `panelHistory.ts` hot-reloads it without Vite calling its dispose (it isn't an HMR boundary), so old listeners stayed and the new copy forgot the last save. The state and cleanup now live on `window.__panelHot`.
+- The old localStorage keys (`snowball-calendar:panel:v1`, `…:panel-migrations:v1`) are simply ignored now; nothing deletes them.
+- `@types/node` added (dev) for the plugin. `.claude/launch.json` gained `dev-5174` (a second dev server with `--bypass-lock`, for when another session holds 5173) and `preview-4174` (the built site).
+- Tested at 420×912 with real clicks: values load from the file; edit → dot; reset → dot gone; undo; Save → toast, one line changed in the file, no reload; reload loads the saved value; Ctrl+S with a checkbox focused; Save as + Replace; load preset; error toast (request blocked); built site: debug button, Copy JSON (clipboard written), ✕. All test writes were reverted: `panel.json` equals the seed again and the test preset was deleted. No console errors.
+- Not tested here: the iPhone itself (`npm run dev:lan`).
+- **Gotcha:** two dev servers in this folder (another session's on 5173) both watch `src/settings/`; a save from one reloads pages on the other.
+- **Changing defaults from now on**: edit `panel.json` in the same diff as the code (see step 8 re-planned).
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

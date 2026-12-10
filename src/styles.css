@@ -86,11 +86,106 @@ body {
   opacity: 0.9;
 }
 
-/* Debug panel title bar: undo / redo / save / reset */
+/* Debug panel title bar: undo / redo / save / reset, then presets */
 .panel-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  /* Fixed, so the name field shrinks instead of pushing past Leva's title bar icons */
+  width: 204px;
+}
+.panel-toolbar__row {
   display: flex;
   gap: 4px;
   align-items: center;
+  justify-content: center;
+}
+.panel-select {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: #373c4b;
+  color: #fefefe;
+  font: 500 12px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.panel-input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid #007bff;
+  border-radius: 4px;
+  background: #181c26;
+  color: #fefefe;
+  /* 16px keeps iOS Safari from zooming into the field */
+  font: 500 16px/1 system-ui, sans-serif;
+}
+.panel-question {
+  flex: 1;
+  min-width: 0;
+  color: #fefefe;
+  font: 500 12px/1.2 system-ui, sans-serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Unsaved changes */
+.panel-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: #ffd23f;
+  vertical-align: 1px;
+}
+.panel-toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 10000;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(24, 28, 38, 0.92);
+  color: #fefefe;
+  font: 500 13px/1.3 system-ui, sans-serif;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  animation: panel-toast-in 160ms ease-out;
+  overflow-wrap: anywhere;
+}
+.panel-toast--error {
+  background: rgba(150, 30, 40, 0.95);
+}
+@keyframes panel-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* Deployed site: opens the hidden debug panel */
+.debug-toggle {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: 10px;
+  z-index: 1000;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(24, 28, 38, 0.35);
+  color: rgba(255, 255, 255, 0.6);
+  font: 600 11px/1 system-ui, sans-serif;
+  cursor: pointer;
 }
 .panel-btn {
   min-width: 26px;
@@ -105,6 +200,7 @@ body {
 }
 .panel-btn--wide {
   min-width: 58px;
+  white-space: nowrap;
   background: #007bff;
 }
 .panel-btn:hover:not(:disabled) {
