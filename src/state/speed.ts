@@ -11,10 +11,15 @@ export const speedSettings = {
   fullSpeed: 6,
   /** How fast the smoothed speed follows the real one (1/s). Lower = softer. */
   smoothing: 12,
-  /** Largest lean of the props (degrees). */
-  leanMax: 22,
-  /** Gift lean as a fraction of the props' lean. */
-  giftLean: 0.45,
+  /** Largest lean of the gift at full speed (degrees): the main value, the props follow it. */
+  giftLeanMax: 47.5,
+  /** Props' lean as a fraction of the gift's (each prop also varies ±15 %). */
+  propLean: 0.46,
+  /**
+   * Props' timing variation: each prop's spring is up to this much stiffer or softer (0.6 = ±60 %),
+   * so they rock out of step when the ball stops. 0 = all in step. The gift is not varied.
+   */
+  leanTiming: 0.6,
   /** Lean spring: stiffness and damping (low damping = more wobble when the ball stops). */
   leanStiffness: 120,
   leanDamping: 9,

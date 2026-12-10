@@ -59,7 +59,7 @@ export function SurfaceItem({
   footprint?: number
   /** Item height (world units), so the mound never buries it. */
   height?: number
-  /** The gift leans less than the props when scrolling fast (speedSettings.giftLean). */
+  /** The gift leans by speedSettings.giftLeanMax; the props by a fraction of it, varied per prop. */
   isGift?: boolean
   children: ReactNode
 }) {
@@ -67,8 +67,14 @@ export function SurfaceItem({
   const snowMaterial = useSnowballMaterial()
   const sinker = useRef<Group>(null)
   const leaner = useRef<Group>(null)
-  // Lean spring state (radians, radians/s). Each item gets a slightly different lean.
-  const leanState = useRef({ angle: 0, vel: 0, jitter: 0.85 + 0.3 * Math.abs(Math.sin(along * 91.7 + side * 47.3)) })
+  // Lean spring state (radians, radians/s). Each prop gets a slightly different lean (jitter,
+  // ±15 %) and rhythm (timing, -1..1, scaled by speedSettings.leanTiming); the gift gets neither.
+  const leanState = useRef({
+    angle: 0,
+    vel: 0,
+    jitter: isGift ? 1 : 0.85 + 0.3 * Math.abs(Math.sin(along * 91.7 + side * 47.3)),
+    timing: isGift ? 0 : 2 * Math.abs(Math.sin(along * 37.1 + side * 73.9 + 0.5)) - 1,
+  })
   const mound = useRef<Mesh>(null)
   const geometry = useMemo(() => moundGeometry(radius, footprint * sinkSettings.moundWidth), [radius, footprint])
 
@@ -91,9 +97,12 @@ export function SurfaceItem({
     if (l) {
       const st = leanState.current
       const k = speedSettings
-      const target = -Math.sign(speed.v) * speed.norm * MathUtils.degToRad(k.leanMax) * (isGift ? k.giftLean : 1) * st.jitter
+      const target = -Math.sign(speed.v) * speed.norm * MathUtils.degToRad(k.giftLeanMax) * (isGift ? 1 : k.propLean) * st.jitter
       const dt = Math.min(delta, 1 / 30)
-      st.vel += (k.leanStiffness * (target - st.angle) - k.leanDamping * st.vel) * dt
+      // Timing: a stiffer or softer spring rocks faster or slower; damping follows its square root,
+      // so every prop settles the same way, just out of step.
+      const t = Math.max(1 + k.leanTiming * st.timing, 0.1)
+      st.vel += (k.leanStiffness * t * (target - st.angle) - k.leanDamping * Math.sqrt(t) * st.vel) * dt
       st.angle += st.vel * dt
       l.rotation.x = st.angle
     }

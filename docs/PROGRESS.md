@@ -32,6 +32,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 11 | Number streaks with rounded drip tips | `feat/11-round-streaks` | ✅ merged |
 | 12 | Gift squash and stretch | `feat/12-gift-squash` | 🔄 in review |
 | 13 | Gift bend + arrival stretch | `feat/13-gift-bend` (from step 12) | 🅿️ parked (too subtle) |
+| 14 | Gift lean as the main value, props timing variation | `feat/14-gift-lean` (from step 12) | 🔄 in review |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
 Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look and effects come next, in rounds.
@@ -268,6 +269,14 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - Tried on `feat/13-gift-bend` (cut from this branch; full notes in that branch's PROGRESS.md): a shader bend with the top trailing behind the roll (speed-driven, then an arrival pose: the incoming gift bent and straightening on its way), then the arriving gift coming in stretched tall and popping into shape. The user found it all "too subtle": the ball's curve tilts the arriving gift away, the roll runs along the camera's view, and the gift only shows over the ball in the last ~40° before its place.
 - Kept on that branch to revisit (`eeaedbd` speed bend, `c681aee` arrival bend, `8706e01` arrival stretch); not merged. Back on step 12 (squash only).
 - Also on that branch, worth porting if the squash comes back to the table: the squash jolt kicked on frame-to-frame speed jitter (tiny slow-downs), slightly weakening the squash; step 13 smooths the speed used for the kick.
+
+### 2026-12-10: step 14, gift lean as the main value (user request)
+- On step 12's branch the user asked whether the props' lean would suit the gift. It already had it (0.45× the props); raising **gift lean ×** made it "so much better": rocking back when the ball stops shows a bit under the gift and the round shape of the sphere. The slider cap went from 1.5 to 3 and the user saved 2.54 (commit `fb89ddf` on step 12's branch; its message says 1.5, the file has 2.54).
+- Branch `feat/14-gift-lean` from there. Decided with the user: the gift's lean is the main value and the props follow as a fraction; add timing variation so the props rock out of step (no angle-variation slider: the fixed ±15 % stays).
+- `speedSettings`: `leanMax` + `giftLean` → **`giftLeanMax`** (degrees) + **`propLean`** (fraction), plus **`leanTiming`**. The gift used to get the props' ±15 % angle factor too, and with along = side = 0 it was 0.85, so its real lean was 22 × 2.54 × 0.85 ≈ 47.5°. To keep the look: gift 47.5°, props 0.46 (≈ 22°); the gift no longer gets an angle or timing factor.
+- `SurfaceItem.tsx`: each prop gets a fixed timing value (−1..1, from its along/side); its spring stiffness × (1 + leanTiming × timing) and damping × √ of that, so all settle the same way, just at different rhythms.
+- Panel UI → speed fx: **gift lean °** (0–80), **props lean ×** (0–2), **props timing var.** (0–0.9); `lean max °` and `gift lean ×` removed. `panel.json` migrated (old keys removed, new ones with the values above).
+- Tested on the live lean groups: rolling at ~2 days/s the gift tipped 11–13° and the props 4.3–6.9° (0.46× ±15 %); at ~3 days/s gift peak 44.6°, props 23°. Out of step after the stop (first upright crossing of the 14 visible props): timing 0 → all at 304 ms; 0.3 → 281–311 ms (too subtle); 0.8 → 256–329 ms; default set to **0.6** → 269–324 ms, more on later swings. Typecheck passes, no new console errors.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.
