@@ -6,14 +6,21 @@ import { speed, speedSettings } from '../../state/speed'
 import { useSnowballMaterial, useSnowballRadius } from '../Snowball'
 import { moundGeometry } from './moundGeometry'
 
-/** Angle from the top (degrees) where an item starts sinking, and where it is gone. */
+/**
+ * Angle from the top (degrees) where an item starts sinking, and where it is gone.
+ * The front (yesterday, hanging under the ball as a ghost) and the back (tomorrow)
+ * sink apart: the back goes much sooner, so tomorrow never shows under the ball
+ * next to yesterday.
+ */
 export const sinkSettings = {
   start: 150,
   end: 180,
+  backStart: 90,
+  backEnd: 140,
   /** How far it sinks below the surface (world units) when gone. */
   depth: 0.55,
   /** Snow mound that rises around an item while it sinks, hiding the cut into the ball. */
-  mound: true,
+  mound: false,
   /** Mound radius as a multiple of the item's footprint radius. */
   moundWidth: 1.7,
   /** Mound height as a fraction of what's left of the item (its height × its current scale). */
@@ -91,8 +98,12 @@ export function SurfaceItem({
       l.rotation.x = st.angle
     }
 
-    const fromTop = Math.abs((progress.get() - day) * rollSettings.dayAngle + rollSettings.offset + MathUtils.radToDeg(along))
-    const t = MathUtils.smoothstep(fromTop, sinkSettings.start, sinkSettings.end)
+    // Signed angle from the top: > 0 on the front (earlier days), < 0 on the back (later days).
+    const fromTop = (progress.get() - day) * rollSettings.dayAngle + rollSettings.offset + MathUtils.radToDeg(along)
+    const t =
+      fromTop >= 0
+        ? MathUtils.smoothstep(fromTop, sinkSettings.start, sinkSettings.end)
+        : MathUtils.smoothstep(-fromTop, sinkSettings.backStart, sinkSettings.backEnd)
     const s = 1 - t
     g.visible = s > 0.001
     g.scale.setScalar(Math.max(s, 0.0001))

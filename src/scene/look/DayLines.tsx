@@ -73,9 +73,11 @@ function DayLine({
     if (!pivot.current || !mesh.current) return
     const a = MathUtils.degToRad(rollSettings.dayAngle)
     pivot.current.rotation.x = -(border + 0.5) * a
-    // Fade lines that are far from the top (they'd only clutter the back of the ball).
-    const fromTop = Math.abs((progress.get() - (border + 0.5)) * rollSettings.dayAngle + rollSettings.offset)
-    const fade = 1 - MathUtils.smoothstep(fromTop, 60, 120)
+    // Fade lines that are far from the top. Signed: > 0 on the front, < 0 on the back.
+    // The back line (towards tomorrow) fades much sooner, like the back sinking,
+    // so only one line is ever seen at rest.
+    const fromTop = (progress.get() - (border + 0.5)) * rollSettings.dayAngle + rollSettings.offset
+    const fade = fromTop >= 0 ? 1 - MathUtils.smoothstep(fromTop, 60, 120) : 1 - MathUtils.smoothstep(-fromTop, 45, 75)
     const m = mesh.current.material as MeshBasicMaterial
     m.color.copy(col.set(color)).multiplyScalar(glow)
     m.opacity = fade
@@ -84,9 +86,11 @@ function DayLine({
 
   return (
     <group ref={pivot}>
-      {/* A torus lies in the XY plane; the pivot turns it about X so it crosses the roll path at the border. */}
+      {/* A half torus in the XY plane (from +X over the top to -X); the pivot turns it about X so it
+          crosses the roll path at the border. Only half: the other half would wrap under the ball
+          and show as a second line next to the neighbouring border. */}
       <mesh ref={mesh}>
-        <torusGeometry args={[radius, width, 8, 160]} />
+        <torusGeometry args={[radius, width, 8, 80, Math.PI]} />
         <meshBasicMaterial transparent toneMapped={false} depthWrite={false} />
       </mesh>
     </group>

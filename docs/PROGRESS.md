@@ -24,6 +24,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 7b | Whole-number roll + directional smear | `feat/07b-number-roll` | ✅ merged |
 | 7c | No "00" / "25" past the ends | `fix/07c-no-zero` | ✅ merged |
 | 7d | Two days on the ball + ghost | `feat/07d-two-days` | ✅ merged |
+| 7e | One ghost, one line | `fix/07e-one-ghost` | 👀 in review |
 | 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
@@ -161,6 +162,16 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - **Ghost** (`tint.ts`, panel Content → ghost): items far from the top of the ball (per fragment, from 95° to full at 135°) take a blue tint and turn see-through, so the gift on top stays the focus. All tinted materials are now `transparent` (opaque items keep alpha 1 and still write depth).
 - **Saved-preset update** (`panelHistory.ts`, `MIGRATIONS`): one-time updates of the saved preset when a step changes defaults on purpose. Each runs once per browser (ids in `snowball-calendar:panel-migrations:v1`) and only writes its own keys. `07d-two-days` writes the 5 values above. Checked against a backup of the preset: exactly those 5 keys changed, the other 131 are untouched. Dev: `window.__panel`.
 - Tested at 420×912: day 5 and day 8 show only two days (yesterday as a ghost); a real mouse drag rolls cleanly; gift tap still opens (the test's opened mark was removed again).
+
+### 2026-12-10: step 7e, one ghost and one line (user feedback)
+- Branch `fix/07e-one-ghost`. At 155° two problems showed:
+  - Sinking was symmetric, so tomorrow rested at 155° on the back, just like yesterday on the front. Both hung under the ball 50° apart, and the see-through ghosts blended.
+  - The day lines were full rings, so the back line's lower half wrapped under the ball to 102.5°, a second line just under the real one.
+- **Back sinking** (`sinkSettings.backStart/backEnd`, panel Roll → layout "back sink"): items on the back (later days) sink at 90→140, the front keeps 150→180. Tomorrow is hidden at rest and rises over the top as you roll towards it.
+- **Mound off by default**: at the bottom outline it bulged out as a fat solid-white slope next to the ghost, and on the back it would never be seen. The toggle stays.
+- **Day lines**: half rings (only over their own side of the ball). The back line fades at 45→75°, the front one still at 60→120°.
+- Saved-preset update `07e-one-ghost`: sink start 150, sink end 180, mound off. In the pane's preset it moved sink start from 124 (the user's experiment) to 150 and turned the mound off. Nothing else is written.
+- Tested at 420×912: day 6 and day 9 show one ghost and one line; a real drag rolls 6 → 9; frozen at 8.5 and 8.75 the hand-over is clean (yesterday gone at the bottom, tomorrow rising over the top).
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

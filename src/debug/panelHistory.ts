@@ -60,6 +60,16 @@ const MIGRATIONS: { id: string; values: Values }[] = [
       'Content.layout.alongSpan': 0.25,
     },
   },
+  {
+    // Step 7e: tomorrow sinks on the back (new back sink values default), so the front
+    // goes back to 150→180, and the mound (now never seen) is off.
+    id: '07e-one-ghost',
+    values: {
+      'Roll.layout.sinkStart': 150,
+      'Roll.layout.sinkEnd': 180,
+      'Roll.snow mound.mound': false,
+    },
+  },
 ]
 
 function migrateSaved() {

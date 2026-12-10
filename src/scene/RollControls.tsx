@@ -29,6 +29,8 @@ export function RollControls() {
       offset: { value: rollSettings.offset, min: -60, max: 60, step: 0.5, label: 'roll offset °', hint: 'Rotates the whole ball: >0 tips today towards you, <0 away' },
       sinkStart: { value: sinkSettings.start, min: 0, max: 180, step: 1, label: 'sink start °' },
       sinkEnd: { value: sinkSettings.end, min: 0, max: 180, step: 1, label: 'sink end °' },
+      sinkBackStart: { value: sinkSettings.backStart, min: 0, max: 180, step: 1, label: 'back sink start °', hint: 'Tomorrow, on the back of the ball' },
+      sinkBackEnd: { value: sinkSettings.backEnd, min: 0, max: 180, step: 1, label: 'back sink end °' },
       sinkDepth: { value: sinkSettings.depth, min: 0, max: 1, step: 0.01, label: 'sink depth' },
     }),
     'snow mound': folder({
@@ -53,6 +55,8 @@ export function RollControls() {
     rollSettings.offset = values.offset
     sinkSettings.start = values.sinkStart
     sinkSettings.end = Math.max(values.sinkEnd, values.sinkStart + 1)
+    sinkSettings.backStart = values.sinkBackStart
+    sinkSettings.backEnd = Math.max(values.sinkBackEnd, values.sinkBackStart + 1)
     sinkSettings.depth = values.sinkDepth
     sinkSettings.mound = values.mound
     sinkSettings.moundWidth = values.moundWidth
