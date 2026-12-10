@@ -2,10 +2,10 @@ import { useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { folder, monitor, useControls } from 'leva'
 import { speed, speedSettings, updateSpeed } from '../../state/speed'
-import { numberSettings } from './dayNumber'
+import { numberFx, numberSettings } from './dayNumber'
 import { powderSettings } from './PowderTrail'
 
-/** Debug panel → UI: day number, scroll-speed feedback, powder trail. Also updates the shared speed. */
+/** Debug panel → UI: day number, scroll-speed feedback, number smear, powder trail. Also updates the shared speed. */
 export function UiControls() {
   // Runs before the other frame callbacks, so every reader sees this frame's speed.
   useFrame((_, delta) => updateSpeed(delta), -1)
@@ -13,6 +13,7 @@ export function UiControls() {
   const n = numberSettings
   const s = speedSettings
   const p = powderSettings
+  const f = numberFx
   const v = useControls('UI', {
     'day number': folder(
       {
@@ -36,8 +37,25 @@ export function UiControls() {
         giftLean: { value: s.giftLean, min: 0, max: 1.5, step: 0.01, label: 'gift lean ×' },
         leanStiffness: { value: s.leanStiffness, min: 10, max: 500, step: 5, label: 'lean stiffness' },
         leanDamping: { value: s.leanDamping, min: 0.5, max: 40, step: 0.5, label: 'lean damping', hint: 'Lower = more wobble when the ball stops' },
-        stretch: { value: s.stretch, min: 0, max: 1.5, step: 0.01, label: 'number stretch', hint: 'Extra height at full speed, grown from the leading edge' },
-        blur: { value: s.blur, min: 0, max: 0.5, step: 0.005, label: 'number blur', hint: 'Length of the blur trail behind the motion, in digit heights' },
+      },
+      { collapsed: true },
+    ),
+    'number fx': folder(
+      {
+        fxStretch: { value: f.stretch, min: 0, max: 2.5, step: 0.01, label: 'stretch', hint: 'Extra height at very high speed (1 = twice as tall)' },
+        fxResponse: { value: f.response, min: 0.5, max: 15, step: 0.1, label: 'response (days/s)', hint: 'Lower = stronger at a calm swipe' },
+        fxSquash: { value: f.squash, min: 0, max: 1.5, step: 0.01, label: 'squash', hint: 'Thinner when stretched (1 = keeps its area)' },
+        fxTaper: { value: f.taper, label: 'taper', hint: 'The tail stretches more than the head' },
+        fxStreaks: { value: f.streaks, label: 'streaks', hint: 'Ragged streaks in the tail' },
+        fxStreakAmount: { value: f.streakAmount, min: 0, max: 1, step: 0.01, label: 'streak amount' },
+        fxEchoes: { value: f.echoes, label: 'echoes', hint: 'Faded copies behind' },
+        fxEchoGap: { value: f.echoGap, min: 0.05, max: 1, step: 0.01, label: 'echo gap' },
+        fxBlur: { value: f.blur, label: 'blur', hint: 'Smooth blur trail behind' },
+        fxBlurLength: { value: f.blurLength, min: 0, max: 0.6, step: 0.005, label: 'blur length' },
+        fxGap: { value: f.gap, min: 1, max: 4, step: 0.05, label: 'number gap', hint: 'Distance between numbers on the strip, in digit cells' },
+        fxTopFade: { value: f.topFade, min: 0, max: 0.4, step: 0.005, label: 'top fade', hint: 'Fraction of the screen height where the outgoing number fades out' },
+        fxStiffness: { value: f.stiffness, min: 20, max: 600, step: 5, label: 'spring stiffness' },
+        fxDamping: { value: f.damping, min: 1, max: 60, step: 0.5, label: 'spring damping', hint: 'Lower = more squash and wobble when the ball stops' },
       },
       { collapsed: true },
     ),
@@ -77,8 +95,22 @@ export function UiControls() {
       giftLean: v.giftLean,
       leanStiffness: v.leanStiffness,
       leanDamping: v.leanDamping,
-      stretch: v.stretch,
-      blur: v.blur,
+    })
+    Object.assign(numberFx, {
+      stretch: v.fxStretch,
+      response: v.fxResponse,
+      squash: v.fxSquash,
+      taper: v.fxTaper,
+      streaks: v.fxStreaks,
+      streakAmount: v.fxStreakAmount,
+      echoes: v.fxEchoes,
+      echoGap: v.fxEchoGap,
+      blur: v.fxBlur,
+      blurLength: v.fxBlurLength,
+      gap: v.fxGap,
+      topFade: v.fxTopFade,
+      stiffness: v.fxStiffness,
+      damping: v.fxDamping,
     })
     Object.assign(powderSettings, {
       on: v.powderOn,

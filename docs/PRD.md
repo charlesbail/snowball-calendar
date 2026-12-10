@@ -37,7 +37,7 @@ An interactive advent calendar shaped as an endlessly rolling snowball. Its main
 
 ## Interactions
 - Main: drag, momentum, snap.
-- Scroll-speed feedback: when scrolling fast, props (and less so the gift) lean back and wobble upright after; the number stretches from its leading edge and leaves a blur trail behind it.
+- Scroll-speed feedback: when scrolling fast, props (and less so the gift) lean back and wobble upright after; the day number smears like a cartoon even at a calm swipe (taller from its leading edge, the tail more than the head, thinner), and springs back with a quick squash when the ball stops. Optional streaks, echoes and blur in the panel. The number has no cut above it: the outgoing number flies up and fades at the top of the screen.
 - Snow tracks: a powder trail, puffs of snow kicked off the ball when it rolls fast (nothing drawn on the surface).
 - Gift tap: 3D reveal.
 

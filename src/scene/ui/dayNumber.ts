@@ -1,6 +1,6 @@
 import { CanvasTexture, Color, LinearFilter, Vector2 } from 'three'
 import { progress } from '../../state/roll'
-import { speed, speedSettings } from '../../state/speed'
+import { speed } from '../../state/speed'
 
 /**
  * The big day number (FigCraft comment: "Rubik extrabold, number of the day, overlay blend").
@@ -10,9 +10,14 @@ import { speed, speedSettings } from '../../state/speed'
  * with Rubik 800 into a canvas atlas; the shader reads two digits from it.
  *
  * Roll: the whole number is one strip ("01" rolls up and out while "02" comes in from below),
- * so both digits always move together, scrubbed with the finger and the spring.
- * Fast scrolling stretches the number from its leading edge and smears a blur trail behind it
- * (see state/speed.ts).
+ * so both digits always move together, scrubbed with the finger and the spring. The numbers
+ * sit `numberFx.gap` digit-heights apart, so at rest the neighbours are off-screen; the window
+ * only has a bottom edge (behind the ball), and the outgoing number flies up and fades just
+ * before the top of the screen.
+ *
+ * Rolling smears the number like a cartoon: it stretches from its leading edge (the tail more
+ * than the head when `taper` is on), gets thinner (`squash`), and springs back with a wobble
+ * when the ball stops. Optional: ragged streaks in the tail, echoes, a smooth blur trail.
  */
 
 export const numberSettings = {
@@ -33,7 +38,41 @@ export const numberSettings = {
   pad: true,
 }
 
-if (import.meta.env.DEV) (window as unknown as { __number: typeof numberSettings }).__number = numberSettings
+/** The day number's motion: smear, squash, wobble and the open window. */
+export const numberFx = {
+  /** Extra height at very high speed (1 = twice as tall). */
+  stretch: 1,
+  /**
+   * Speed response (days per second): the effect follows 1 - e^(-speed / response), so it reacts
+   * strongly to a calm swipe and levels off. 4: a calm one-day swipe (~2.5 days/s) ≈ 1.45× tall.
+   */
+  response: 4,
+  /** Thinner when stretched: width = height^-squash (1 = keeps its area). */
+  squash: 0.8,
+  /** The tail stretches more than the head, which stays crisp. */
+  taper: true,
+  /** The tail breaks into ragged vertical streaks. */
+  streaks: false,
+  streakAmount: 0.7,
+  /** Faded copies trailing behind. */
+  echoes: false,
+  /** Gap between echoes, as a fraction of the stretch. */
+  echoGap: 0.35,
+  /** Smooth blur trail behind the motion. */
+  blur: false,
+  /** Blur trail length at high speed, in digit heights. */
+  blurLength: 0.3,
+  /** Distance between consecutive numbers on the strip, in digit cells. */
+  gap: 2,
+  /** The outgoing number fades over this last fraction of the screen height. */
+  topFade: 0.12,
+  /** Stretch spring: low damping = squash and wobble when the ball stops. */
+  stiffness: 180,
+  damping: 11,
+}
+
+if (import.meta.env.DEV)
+  (window as unknown as { __number: unknown }).__number = { numberSettings, numberFx, stretchState: () => stretchState }
 
 const FONT_PX = 256
 const FONT = `800 ${FONT_PX}px Rubik`
@@ -118,13 +157,23 @@ export const numberUniforms = {
   uNumValue: { value: 1 },
   /** 1: "01", 0: "1" (numbers below 10 drop the tens digit and centre the units). */
   uNumPad: { value: 1 },
+  /** Current stretch (spring): > 0 taller, < 0 squashed shorter while it wobbles back. */
   uNumStretch: { value: 0 },
   uNumBlur: { value: 0 },
+  uNumSquash: { value: 0.8 },
+  uNumTaper: { value: 1 },
+  uNumStreak: { value: 0 },
+  uNumEcho: { value: 0 },
+  uNumEchoGap: { value: 0.35 },
+  uNumGap: { value: 2 },
+  uNumTopFade: { value: 0.12 },
   /** Roll direction: 1 = numbers move up (later days), -1 = down. Sets the leading edge. */
   uNumDir: { value: 1 },
-  /** 0 at rest (crisp odometer slot), 1 at full speed (slot edge becomes a long fade, no cut lines). */
+  /** 0 at rest (crisp bottom edge), 1 at high speed (the edge becomes a long fade, no cut line). */
   uNumOpen: { value: 0 },
 }
+
+const stretchState = { x: 0, vel: 0, last: 0 }
 
 /** Called every frame by the background. */
 export function updateNumberUniforms() {
@@ -141,11 +190,26 @@ export function updateNumberUniforms() {
   u.uNumValue.value = Math.max(0, progress.get() + 1)
   u.uNumPad.value = s.pad ? 1 : 0
 
-  u.uNumStretch.value = speedSettings.stretch * speed.norm
-  u.uNumBlur.value = speedSettings.blur * speed.norm
-  // Squared: the slot stays crisp at low speed (no slivers of the neighbours), and only turns
-  // into a long fade when the blur is strong enough to hide the edges.
-  u.uNumOpen.value = speed.norm * speed.norm
+  // Ease-out response: strong at a calm swipe, levelling off when flicking.
+  const fx = numberFx
+  const amount = 1 - Math.exp(-Math.abs(speed.v) / Math.max(fx.response, 0.05))
+  // The stretch follows on a spring, so it overshoots into a quick squash when the ball stops.
+  const st = stretchState
+  const now = performance.now()
+  const dt = st.last ? Math.min((now - st.last) / 1000, 1 / 30) : 0
+  st.last = now
+  st.vel += (fx.stiffness * (fx.stretch * amount - st.x) - fx.damping * st.vel) * dt
+  st.x = Math.max(st.x + st.vel * dt, -0.35)
+  u.uNumStretch.value = st.x
+  u.uNumBlur.value = fx.blur ? fx.blurLength * amount : 0
+  u.uNumSquash.value = fx.squash
+  u.uNumTaper.value = fx.taper ? 1 : 0
+  u.uNumStreak.value = fx.streaks ? fx.streakAmount : 0
+  u.uNumEcho.value = fx.echoes ? 1 : 0
+  u.uNumEchoGap.value = fx.echoGap
+  u.uNumGap.value = Math.max(fx.gap, 1)
+  u.uNumTopFade.value = Math.max(fx.topFade, 0.001)
+  u.uNumOpen.value = amount
   // Keep the last direction when stopped (the effects are 0 then anyway).
   if (speed.v !== 0) u.uNumDir.value = speed.v > 0 ? 1 : -1
 }
@@ -165,6 +229,13 @@ uniform float uNumStretch;
 uniform float uNumBlur;
 uniform float uNumDir;
 uniform float uNumOpen;
+uniform float uNumSquash;
+uniform float uNumTaper;
+uniform float uNumStreak;
+uniform float uNumEcho;
+uniform float uNumEchoGap;
+uniform float uNumGap;
+uniform float uNumTopFade;
 
 // Coverage of digit d at q (cell units, centred, y up).
 float numCell(vec2 q, float d) {
@@ -182,8 +253,28 @@ float numWhole(vec2 q, float n) {
   return max(tens, units);
 }
 
-// The strip: number n rolls up and out while n + 1 comes in from below. Number n + k is
-// centred at y = f - k (one cell apart), so the neighbours above and below show when the slot opens.
+// One number n, with q relative to its centre (cell units), smeared by the stretch s:
+// taller from its leading edge (top when moving up), the tail more than the head with the taper,
+// thinner with the squash, and ragged in the tail with the streaks.
+float numSmeared(vec2 q, float n, float s) {
+  float tall = max(1.0 + s, 0.2);
+  q.x *= pow(tall, uNumSquash);
+  float lead = 0.5 * uNumDir;
+  float d = (lead - q.y) * uNumDir; // distance behind the leading edge
+  float sc = s;
+  if (uNumStreak > 0.0 && s > 0.0) {
+    float h = fract(sin(floor(q.x * 14.0) * 91.17 + 3.1) * 43758.5453);
+    sc = s * max(1.0 + uNumStreak * (h - 0.5) * 1.6, 0.0);
+  }
+  float even = d / max(1.0 + sc, 0.2);
+  // Taper: output distance = ds + sc * ds² (head unstretched, tail 1 + 2sc), inverted for ds.
+  float taper = sc > 0.001 ? (sqrt(1.0 + 4.0 * sc * max(d, 0.0)) - 1.0) / (2.0 * sc) : even;
+  float ds = d > 0.0 ? mix(even, taper, uNumTaper) : d / tall;
+  return numWhole(vec2(q.x, lead - uNumDir * ds), n);
+}
+
+// The strip: number n rolls up and out while n + 1 comes in from below. Number n + k is centred
+// at y = (f - k) × gap, so at rest the neighbours are off-screen.
 float numCoverage(vec2 q) {
   float n = floor(uNumValue);
   float f = uNumValue - n;
@@ -191,12 +282,15 @@ float numCoverage(vec2 q) {
   for (int i = -1; i <= 2; i++) {
     float k = float(i);
     // Only real days (1..24): pulling past day 1 or day 24 never shows "00" or "25".
-    if (n + k >= 1.0 && n + k <= 24.0) a += numWhole(vec2(q.x, q.y - f + k), n + k);
+    if (n + k >= 1.0 && n + k <= 24.0) a += numSmeared(vec2(q.x, q.y - (f - k) * uNumGap), n + k, uNumStretch);
   }
-  // Soft window, like the slot of an odometer. With speed its edge turns into a long fade,
-  // so the stretched, smeared reel streaks past without hard cut lines.
+  // Bottom edge only (behind the ball): crisp at rest, a long fade at speed.
   float slot = mix(0.44, 0.6, uNumOpen);
-  return a * (1.0 - smoothstep(slot, slot + 0.14 + 0.55 * uNumOpen, abs(q.y)));
+  a *= 1.0 - smoothstep(slot, slot + 0.14 + 0.55 * uNumOpen, -q.y);
+  // Top: no cut, the number fades out just before the top of the screen.
+  float screenY = uNumCenter.y + q.y * uNumCellH;
+  a *= 1.0 - smoothstep(1.0 - uNumTopFade, 1.0, screenY);
+  return a;
 }
 
 vec3 numToSRGB(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
@@ -206,11 +300,7 @@ vec3 applyDayNumber(vec3 col, vec2 uv, vec2 res) {
   if (uNumOn < 0.5) return col;
   float cellPx = uNumCellH * res.y;
   vec2 q = (uv - uNumCenter) * res / cellPx;
-  if (abs(q.x) > 2.0 || abs(q.y) > 5.0) return col;
-  // Speed: stretch from the leading edge (top when the numbers move up), so the number grows
-  // backwards, against the motion.
-  float lead = 0.5 * uNumDir;
-  q.y = lead + (q.y - lead) / (1.0 + uNumStretch);
+  if (abs(q.x) > 2.0 || abs(q.y) > 8.0) return col;
   float a = 0.0;
   if (uNumBlur > 0.001) {
     // One-sided blur: a trail behind the motion that fades out (sample towards the leading side).
@@ -226,6 +316,13 @@ vec3 applyDayNumber(vec3 col, vec2 uv, vec2 res) {
     a /= wsum;
   } else {
     a = numCoverage(q);
+  }
+  if (uNumEcho > 0.5 && uNumStretch > 0.01) {
+    // Echoes: fading copies behind the motion.
+    float echoStep = uNumEchoGap * uNumStretch;
+    a = max(a, numCoverage(q + vec2(0.0, uNumDir * echoStep)) * 0.5);
+    a = max(a, numCoverage(q + vec2(0.0, uNumDir * echoStep * 2.0)) * 0.28);
+    a = max(a, numCoverage(q + vec2(0.0, uNumDir * echoStep * 3.0)) * 0.13);
   }
   // Overlay blend, done in sRGB like a design tool.
   vec3 base = numToSRGB(col);

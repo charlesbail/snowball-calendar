@@ -25,6 +25,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 7c | No "00" / "25" past the ends | `fix/07c-no-zero` | ✅ merged |
 | 7d | Two days on the ball + ghost | `feat/07d-two-days` | ✅ merged |
 | 7e | One ghost, one line | `fix/07e-one-ghost` | ✅ merged |
+| 7f | Number smear, open window | `feat/07f-number-smear` | 👀 in review |
 | 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
@@ -172,6 +173,18 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - **Day lines**: half rings (only over their own side of the ball). The back line fades at 45→75°, the front one still at 60→120°.
 - Saved-preset update `07e-one-ghost`: sink start 150, sink end 180, mound off. In the pane's preset it moved sink start from 124 (the user's experiment) to 150 and turned the mound off. Nothing else is written.
 - Tested at 420×912: day 6 and day 9 show one ghost and one line; a real drag rolls 6 → 9; frozen at 8.5 and 8.75 the hand-over is clean (yesterday gone at the bottom, tomorrow rising over the top).
+
+### 2026-12-10: step 7f, number smear and open window (user feedback)
+- Branch `feat/07f-number-smear`. The user disliked the cut above the number and wanted more stretch at a normal roll, plus a cartoon smear.
+- **Open window**: numbers sit 2 digit-heights apart on the strip (`numberFx.gap`), so at rest the neighbours are off-screen. There is no top edge: the outgoing number flies up and fades over the last 12% of the screen. The bottom edge stays (behind the ball) and softens with speed. Rolling back mirrors it: the previous number drops in from the top.
+- **Smear** (`numberFx`, panel UI → number fx), stretched per number from its own leading edge:
+  - **taper** (default on): the head stays crisp and the tail stretches more (output distance = ds + s·ds²);
+  - **squash** 0.8: width = height^-0.8;
+  - toggles, off by default: **streaks** (ragged tail, a different stretch per column), **echoes** (3 fading copies) and **blur** (the old 16-tap trail).
+- **Response**: ease-out `1 - e^(-speed/4)` instead of linear speed/6, up to +100%. A calm swipe (about 2.5 days/s after smoothing, estimated from the snap spring because the pane runs at 2–3 fps) gives about 1.45×; flicks give about 1.8–1.9×. Only the number uses it; lean and powder are unchanged.
+- **Springy settle**: the stretch follows a spring (stiffness 180, damping 11), so it overshoots into a quick squash when the ball stops. Measured on a real drag: up to +0.36, down to -0.06, then rest.
+- The number's stretch and blur moved out of `speedSettings` / "speed fx". The new controls have new panel paths, so no saved-preset update was needed (the old keys are unused).
+- Tested at 420×912: clean at rest (no neighbour above); frozen mid-roll, the outgoing number fades at the top and the next one rises from the bottom edge; all four styles render; real drag; no console errors.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.

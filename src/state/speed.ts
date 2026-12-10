@@ -2,7 +2,7 @@ import { progress } from './roll'
 
 /**
  * Scroll-speed feedback: one smoothed roll velocity, shared by everything that reacts to speed
- * (props and gift lean, day number stretch and blur, powder trail). Updated once per frame by
+ * (props and gift lean, day number smear (see ui/dayNumber.ts), powder trail). Updated once per frame by
  * `updateSpeed`, before the rest of the scene reads it.
  */
 
@@ -18,10 +18,6 @@ export const speedSettings = {
   /** Lean spring: stiffness and damping (low damping = more wobble when the ball stops). */
   leanStiffness: 120,
   leanDamping: 9,
-  /** Extra height of the day number at full speed (0.6 = 60 % taller), grown from its leading edge. */
-  stretch: 0.6,
-  /** Length of the blur trail behind the day number at full speed, in digit heights. */
-  blur: 0.3,
 }
 
 export const speed = {
