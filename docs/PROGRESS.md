@@ -24,7 +24,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 7b | Whole-number roll + directional smear | `feat/07b-number-roll` | ✅ merged |
 | 7c | No "00" / "25" past the ends | `fix/07c-no-zero` | ✅ merged |
 | 7d | Two days on the ball + ghost | `feat/07d-two-days` | ✅ merged |
-| 7e | One ghost, one line | `fix/07e-one-ghost` | 👀 in review |
+| 7e | One ghost, one line | `fix/07e-one-ghost` | ✅ merged |
 | 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
