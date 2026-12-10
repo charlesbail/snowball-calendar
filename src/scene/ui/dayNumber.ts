@@ -81,6 +81,12 @@ export const numberFx = {
   blurLength: 0.3,
   /** Distance between consecutive numbers on the strip, in digit cells. */
   gap: 2,
+  /**
+   * The number above the centre (the one leaving when rolling forward) runs ahead of the finger:
+   * its way out follows 1 - (1 - t)^(1 + ahead). 0 = moves with the finger, 1 = twice as fast at
+   * the start. Rolling back, the same number drops in late and lands quickly.
+   */
+  ahead: 1,
   /** The outgoing number fades over this last fraction of the screen height. */
   topFade: 0.12,
   /** Stretch spring: low damping = squash and wobble when the ball stops. */
@@ -183,6 +189,7 @@ export const numberUniforms = {
   uNumEcho: { value: 0 },
   uNumEchoGap: { value: 0.35 },
   uNumGap: { value: 2 },
+  uNumAhead: { value: 1 },
   uNumTopFade: { value: 0.12 },
   /** 1 = tail style (crisp number + fading trail), 0 = the number itself stretches. */
   uNumTail: { value: 0 },
@@ -236,6 +243,7 @@ export function updateNumberUniforms() {
   u.uNumEcho.value = fx.echoes ? 1 : 0
   u.uNumEchoGap.value = fx.echoGap
   u.uNumGap.value = Math.max(fx.gap, 1)
+  u.uNumAhead.value = Math.max(fx.ahead, 0)
   u.uNumTopFade.value = Math.max(fx.topFade, 0.001)
   u.uNumTail.value = fx.style === 'tail' ? 1 : 0
   u.uNumTailOpacity.value = fx.tailOpacity
@@ -266,6 +274,7 @@ uniform float uNumStreak;
 uniform float uNumEcho;
 uniform float uNumEchoGap;
 uniform float uNumGap;
+uniform float uNumAhead;
 uniform float uNumTopFade;
 uniform float uNumTail;
 uniform float uNumTailOpacity;
@@ -316,7 +325,11 @@ float numCoverage(vec2 q) {
     float k = float(i);
     // Only real days (1..24): pulling past day 1 or day 24 never shows "00" or "25".
     if (n + k < 1.0 || n + k > 24.0) continue;
-    vec2 p = vec2(q.x, q.y - (f - k) * uNumGap);
+    // t: 0 = centred, 1 = one step up. Above the centre the way out is eased, so the leaving
+    // number runs ahead of the finger (continuous at 0 and 1, so skipping days is unchanged).
+    float t = f - k;
+    if (t > 0.0 && t < 1.0) t = 1.0 - pow(1.0 - t, 1.0 + uNumAhead);
+    vec2 p = vec2(q.x, q.y - t * uNumGap);
     if (uNumTail > 0.5) {
       // Tail style: the number stays crisp; behind it a trail of the same strokes (no squash),
       // fading from the number's trailing edge to the end of the stretch.

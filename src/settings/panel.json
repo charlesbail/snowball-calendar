@@ -121,6 +121,7 @@
   "UI.day number.numberSpacing": -0.04,
   "UI.day number.numberX": 0.5,
   "UI.day number.numberY": 0.72,
+  "UI.number fx.fxAhead": 1,
   "UI.number fx.fxBlur": true,
   "UI.number fx.fxBlurLength": 0.6,
   "UI.number fx.fxDamping": 54,
