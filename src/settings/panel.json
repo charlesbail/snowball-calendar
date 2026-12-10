@@ -167,7 +167,7 @@
   "UI.powder.powderSize": 3.5,
   "UI.powder.powderThreshold": 0.84,
   "UI.speed fx.fullSpeed": 6,
-  "UI.speed fx.giftLean": 0.45,
+  "UI.speed fx.giftLean": 2.54,
   "UI.speed fx.leanDamping": 9,
   "UI.speed fx.leanMax": 22,
   "UI.speed fx.leanStiffness": 120,

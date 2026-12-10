@@ -38,7 +38,7 @@ export function UiControls() {
         fullSpeed: { value: s.fullSpeed, min: 0.5, max: 20, step: 0.1, label: 'full at (days/s)', hint: 'Roll speed that gives the full effect' },
         smoothing: { value: s.smoothing, min: 1, max: 40, step: 0.5, hint: 'How fast the effects follow the speed' },
         leanMax: { value: s.leanMax, min: 0, max: 60, step: 0.5, label: 'lean max °' },
-        giftLean: { value: s.giftLean, min: 0, max: 1.5, step: 0.01, label: 'gift lean ×' },
+        giftLean: { value: s.giftLean, min: 0, max: 3, step: 0.01, label: 'gift lean ×', hint: 'Gift lean as a multiple of the props (× lean max: 2 = 44° at full speed)' },
         leanStiffness: { value: s.leanStiffness, min: 10, max: 500, step: 5, label: 'lean stiffness' },
         leanDamping: { value: s.leanDamping, min: 0.5, max: 40, step: 0.5, label: 'lean damping', hint: 'Lower = more wobble when the ball stops' },
       },
