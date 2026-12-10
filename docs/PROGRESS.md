@@ -27,7 +27,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 7e | One ghost, one line | `fix/07e-one-ghost` | ✅ merged |
 | 7f | Number smear, open window | `feat/07f-number-smear` | ✅ merged |
 | 8 | Settings saved to files + presets | `feat/08-settings-files` | ✅ merged |
-| 9 | Number stretches on slow rolls too | `feat/09-roll-stretch` | 🔍 in review |
+| 9 | Number stretches on slow rolls too | `feat/09-roll-stretch` | ✅ merged |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
 Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look and effects come next, in rounds.
