@@ -190,9 +190,8 @@ float numCoverage(vec2 q) {
   float a = 0.0;
   for (int i = -1; i <= 2; i++) {
     float k = float(i);
-    // The extra neighbours (k = -1, 2) only show real days (1..24).
-    bool real = (i == 0 || i == 1) || (n + k >= 1.0 && n + k <= 24.0);
-    if (real) a += numWhole(vec2(q.x, q.y - f + k), n + k);
+    // Only real days (1..24): pulling past day 1 or day 24 never shows "00" or "25".
+    if (n + k >= 1.0 && n + k <= 24.0) a += numWhole(vec2(q.x, q.y - f + k), n + k);
   }
   // Soft window, like the slot of an odometer. With speed its edge turns into a long fade,
   // so the stretched, smeared reel streaks past without hard cut lines.

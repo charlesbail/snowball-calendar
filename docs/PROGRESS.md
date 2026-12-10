@@ -22,6 +22,7 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 6c | Snow mounds + item shading | `feat/06c-mounds` | ✅ merged |
 | 7 | Day number and micro-interactions | `feat/07-ui` | ✅ merged |
 | 7b | Whole-number roll + directional smear | `feat/07b-number-roll` | ✅ merged |
+| 7c | No "00" / "25" past the ends | `fix/07c-no-zero` | 👀 in review |
 | 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
@@ -148,6 +149,10 @@ Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look a
 - Dev: `window.__number` = numberSettings.
 - Tested at 420×912: halfway positions show both digits moving; forward full speed = sharp top edge with a smooth trail below; unpadded 9 → 10.
 - **Testing gotcha:** jumping progress from a script counts as a huge speed spike, so the number smears fully for a moment. Wait for it to settle before judging a still position.
+
+### 2026-12-10: step 7c, no "00" (user feedback)
+- Branch `fix/07c-no-zero`. Pulling past day 1 rolled the number strip towards "00" (and past day 24 towards "25"). The strip now only draws real days (1–24), so "01" rolls down into an empty slot and springs back.
+- Tested at 420×912 at progress −0.6 and 23.6.
 
 ## Open questions
 - Game layer mechanic: to decide after v1.
