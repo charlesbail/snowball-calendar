@@ -122,6 +122,8 @@ export const numberUniforms = {
   uNumBlur: { value: 0 },
   /** Roll direction: 1 = numbers move up (later days), -1 = down. Sets the leading edge. */
   uNumDir: { value: 1 },
+  /** 0 at rest (crisp odometer slot), 1 at full speed (slot edge becomes a long fade, no cut lines). */
+  uNumOpen: { value: 0 },
 }
 
 /** Called every frame by the background. */
@@ -141,6 +143,9 @@ export function updateNumberUniforms() {
 
   u.uNumStretch.value = speedSettings.stretch * speed.norm
   u.uNumBlur.value = speedSettings.blur * speed.norm
+  // Squared: the slot stays crisp at low speed (no slivers of the neighbours), and only turns
+  // into a long fade when the blur is strong enough to hide the edges.
+  u.uNumOpen.value = speed.norm * speed.norm
   // Keep the last direction when stopped (the effects are 0 then anyway).
   if (speed.v !== 0) u.uNumDir.value = speed.v > 0 ? 1 : -1
 }
@@ -159,6 +164,7 @@ uniform float uNumPad;
 uniform float uNumStretch;
 uniform float uNumBlur;
 uniform float uNumDir;
+uniform float uNumOpen;
 
 // Coverage of digit d at q (cell units, centred, y up).
 float numCell(vec2 q, float d) {
@@ -176,13 +182,22 @@ float numWhole(vec2 q, float n) {
   return max(tens, units);
 }
 
-// The strip: number n rolls up and out while n + 1 comes in from below.
+// The strip: number n rolls up and out while n + 1 comes in from below. Number n + k is
+// centred at y = f - k (one cell apart), so the neighbours above and below show when the slot opens.
 float numCoverage(vec2 q) {
   float n = floor(uNumValue);
   float f = uNumValue - n;
-  float a = numWhole(vec2(q.x, q.y - f), n) + numWhole(vec2(q.x, q.y - f + 1.0), n + 1.0);
-  // Soft window, like the slot of an odometer.
-  return a * (1.0 - smoothstep(0.44, 0.58, abs(q.y)));
+  float a = 0.0;
+  for (int i = -1; i <= 2; i++) {
+    float k = float(i);
+    // The extra neighbours (k = -1, 2) only show real days (1..24).
+    bool real = (i == 0 || i == 1) || (n + k >= 1.0 && n + k <= 24.0);
+    if (real) a += numWhole(vec2(q.x, q.y - f + k), n + k);
+  }
+  // Soft window, like the slot of an odometer. With speed its edge turns into a long fade,
+  // so the stretched, smeared reel streaks past without hard cut lines.
+  float slot = mix(0.44, 0.6, uNumOpen);
+  return a * (1.0 - smoothstep(slot, slot + 0.14 + 0.55 * uNumOpen, abs(q.y)));
 }
 
 vec3 numToSRGB(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
@@ -192,7 +207,7 @@ vec3 applyDayNumber(vec3 col, vec2 uv, vec2 res) {
   if (uNumOn < 0.5) return col;
   float cellPx = uNumCellH * res.y;
   vec2 q = (uv - uNumCenter) * res / cellPx;
-  if (abs(q.x) > 2.0 || abs(q.y) > 3.5) return col;
+  if (abs(q.x) > 2.0 || abs(q.y) > 5.0) return col;
   // Speed: stretch from the leading edge (top when the numbers move up), so the number grows
   // backwards, against the motion.
   float lead = 0.5 * uNumDir;
