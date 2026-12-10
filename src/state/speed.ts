@@ -18,6 +18,15 @@ export const speedSettings = {
   /** Lean spring: stiffness and damping (low damping = more wobble when the ball stops). */
   leanStiffness: 120,
   leanDamping: 9,
+  /** Gift squash while rolling at full speed (fraction of its height, 0.12 = 12 % shorter). */
+  giftSquash: 0.12,
+  /** Pop when the ball slows down: about how much taller the gift springs up after a full-speed stop. */
+  giftJolt: 0.25,
+  /** How much wider the gift gets when shorter (1 = keeps its volume, 0 = only its height changes). */
+  giftBulge: 1,
+  /** Squash spring: stiffness and damping (low damping = more jelly wobble when the ball stops). */
+  giftSquashStiffness: 160,
+  giftSquashDamping: 6,
 }
 
 export const speed = {

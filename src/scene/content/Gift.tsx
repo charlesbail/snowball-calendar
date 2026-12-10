@@ -7,11 +7,13 @@ import { DAYS, FINALE_DAY } from '../../content/days'
 import type { GiftPart, GiftVariant } from '../../content/layout'
 import { openGift, useOpened } from '../../state/opened'
 import { progress } from '../../state/roll'
+import { speed, speedSettings } from '../../state/speed'
 import { useGiftModel } from './useTintedModel'
 
 /**
  * The gift of the day. Tap it (when it's the current day) to open it:
  * squash, hop and spin, pop, then a glowing star rises with the day's text.
+ * Rolling the ball squashes it, and it springs back like jelly when the ball stops.
  * The opened state is saved, so an opened day shows its star straight away.
  */
 
@@ -35,6 +37,10 @@ export function Gift({
   const opened = useOpened(day)
   const open = useMemo(() => motionValue(opened ? 1 : 0), []) // eslint-disable-line react-hooks/exhaustive-deps
   const giftRef = useRef<Group>(null)
+  const squashRef = useRef<Group>(null)
+  // Squash spring state: x = height change (0.1 = 10 % taller), vel per second. Each day's gift
+  // gets a slightly different stiffness, so neighbours never wobble in step.
+  const squashState = useRef({ x: 0, vel: 0, lastNorm: 0, jitter: 0.9 + 0.2 * Math.abs(Math.sin(day * 12.9898)) })
   const starRef = useRef<Group>(null)
   const sparkRef = useRef<Group>(null)
   const labelRef = useRef<HTMLDivElement>(null)
@@ -70,7 +76,31 @@ export function Gift({
     play()
   }
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
+    // Squash and stretch from the roll: pressed down while rolling, springs up tall and
+    // wobbles like jelly when the ball stops. Scales from the base, so it stays on the snow.
+    const sq = squashRef.current
+    if (sq) {
+      const k = speedSettings
+      const st = squashState.current
+      const dt = Math.min(delta, 1 / 30)
+      if (dt > 0) {
+        const stiffness = k.giftSquashStiffness * st.jitter
+        const target = -k.giftSquash * speed.norm
+        // Slowing down kicks the spring upwards, so the gift springs up tall when the ball stops.
+        // (Speeding up needs no kick: the squash target already presses it down.)
+        // Scaled by the spring's frequency, so giftJolt ≈ the extra height after a full-speed stop.
+        const dn = speed.norm - st.lastNorm
+        if (dn < 0) st.vel -= k.giftJolt * dn * Math.sqrt(stiffness)
+        st.vel += (stiffness * (target - st.x) - k.giftSquashDamping * st.vel) * dt
+        st.x = MathUtils.clamp(st.x + st.vel * dt, -0.45, 0.6)
+      }
+      st.lastNorm = speed.norm
+      const sy = 1 + st.x
+      const sxz = Math.pow(sy, -0.5 * k.giftBulge)
+      sq.scale.set(sxz, sy, sxz)
+    }
+
     const o = open.get()
     const g = giftRef.current
     if (g) {
@@ -107,10 +137,12 @@ export function Gift({
 
   return (
     <group scale={variant.scale}>
-      <group ref={giftRef} onClick={onTap}>
-        {variant.parts.map((part, i) => (
-          <GiftPartModel key={i} part={part} />
-        ))}
+      <group ref={squashRef}>
+        <group ref={giftRef} onClick={onTap}>
+          {variant.parts.map((part, i) => (
+            <GiftPartModel key={i} part={part} />
+          ))}
+        </group>
       </group>
 
       <group ref={starRef} visible={false}>

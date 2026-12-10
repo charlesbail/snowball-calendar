@@ -44,6 +44,16 @@ export function UiControls() {
       },
       { collapsed: true },
     ),
+    'gift squash': folder(
+      {
+        giftSquash: { value: s.giftSquash, min: 0, max: 0.4, step: 0.005, label: 'squash', hint: 'How much shorter the gift gets while rolling at full speed (0.12 = 12 %)' },
+        giftJolt: { value: s.giftJolt, min: 0, max: 0.5, step: 0.005, label: 'jolt', hint: 'Pop when the ball slows down: about how much taller it springs up after a full-speed stop' },
+        giftBulge: { value: s.giftBulge, min: 0, max: 1.5, step: 0.01, label: 'bulge', hint: 'How much wider it gets when shorter (1 = keeps its volume, 0 = only the height changes)' },
+        giftSquashStiffness: { value: s.giftSquashStiffness, min: 20, max: 600, step: 5, label: 'stiffness', hint: 'Higher = faster, tighter wobble' },
+        giftSquashDamping: { value: s.giftSquashDamping, min: 0.5, max: 40, step: 0.5, label: 'damping', hint: 'Lower = more jelly wobble when the ball stops' },
+      },
+      { collapsed: true },
+    ),
     'number fx': folder(
       {
         fxStyle: { value: f.style, options: { stretch: 'stretch', 'tail only': 'tail' }, label: 'style', hint: 'stretch: the number gets taller. tail only: it keeps its shape and a fading trail grows behind it' },
@@ -108,6 +118,11 @@ export function UiControls() {
       giftLean: v.giftLean,
       leanStiffness: v.leanStiffness,
       leanDamping: v.leanDamping,
+      giftSquash: v.giftSquash,
+      giftJolt: v.giftJolt,
+      giftBulge: v.giftBulge,
+      giftSquashStiffness: v.giftSquashStiffness,
+      giftSquashDamping: v.giftSquashDamping,
     })
     Object.assign(numberFx, {
       style: v.fxStyle as 'stretch' | 'tail',
