@@ -20,8 +20,8 @@ Read this first when starting a new session. Update it at the end of every sessi
 | 6 | Look: background, snow, post-fx | `feat/06-look` | ✅ merged |
 | 6b | Tuning: sink defaults, roll offset, panel save/undo | `feat/06b-tuning` | ✅ merged |
 | 6c | Snow mounds + item shading | `feat/06c-mounds` | ✅ merged |
-| 7 | Day number and micro-interactions | `feat/07-ui` | 👀 in review |
-| 8 | Full debug panel and presets | `feat/08-debug` | ☐ |
+| 7 | Day number and micro-interactions | `feat/07-ui` | ✅ merged |
+| 8 | Full debug panel and presets | `feat/08-debug` | ⏳ next |
 | — | Game layer (mechanic to be chosen) | — | 💤 deferred |
 
 Round 1 for the user to review = steps 1–5 (sphere rolling with props). Look and effects come next, in rounds.
